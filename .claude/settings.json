@@ -8,6 +8,11 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-on-stop.sh",
             "timeout": 300,
             "statusMessage": "Running lint and tests"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/cleanup-on-stop.sh",
+            "timeout": 30
           }
         ]
       }

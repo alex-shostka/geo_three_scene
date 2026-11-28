@@ -24,7 +24,7 @@ A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` 
 - Closed panels stay mounted and are hidden with CSS and `inert`; don't unmount them, hooks like `useWebVitals` collect from page load.
 - GLB tiles are loaded for metadata only; never add them to the Three.js scene.
 - React Context only inside compound UI components (`src/components/ui/*`, `Footer`); application data goes through Redux slices with selectors in the slice's `selectors` field.
-- After changing `src/three/`, open the overlay in the browser and check the console: `App.tsx` wraps the overlay in an `ErrorBoundary` with a `null` fallback, so a Canvas error hides the overlay silently and build and tests don't catch it.
+- `App.tsx` wraps the overlay and each panel in an `ErrorBoundary` with a `null` fallback, so a runtime crash there hides the element silently. Build and tests don't catch it; the `verify-in-browser` skill does.
 
 ## Code style
 
