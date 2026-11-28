@@ -1,15 +1,16 @@
 import { Text } from '@react-three/drei';
-import { useEffect, useMemo } from 'react';
-import * as THREE from 'three';
+import { useMemo } from 'react';
+import { Vector3 } from 'three';
 import { LEVEL_DEPTH, levelColor } from '../lib/tileGeometry';
 import { useAppSelector } from '../store/hooks';
 import { selectAllTiles } from '../store/tilesSlice';
+import { Polyline } from './Polyline';
 
 interface Tick {
   level: number;
   z: number;
   color: number;
-  line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  points: Vector3[];
 }
 
 export function LevelAxis() {
@@ -53,45 +54,20 @@ export function LevelAxis() {
     const tickLength = span * 0.05;
     const maxLevel = Math.max(...levels);
 
-    const spine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(axisX, axisY, 0),
-        new THREE.Vector3(axisX, axisY, -maxLevel * LEVEL_DEPTH),
-      ]),
-      new THREE.LineBasicMaterial({ color: 0x8888aa }),
-    );
+    const spinePoints = [new Vector3(axisX, axisY, 0), new Vector3(axisX, axisY, -maxLevel * LEVEL_DEPTH)];
 
     const ticks: Tick[] = Array.from(levels)
       .sort((a, b) => a - b)
       .map((level) => {
         const z = -level * LEVEL_DEPTH;
         const color = levelColor(level);
-        const line = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(axisX, axisY, z),
-            new THREE.Vector3(axisX + tickLength, axisY, z),
-          ]),
-          new THREE.LineBasicMaterial({ color }),
-        );
+        const points = [new Vector3(axisX, axisY, z), new Vector3(axisX + tickLength, axisY, z)];
 
-        return { level, z, color, line };
+        return { level, z, color, points };
       });
 
-    return { axisX, axisY, tickLength, spine, ticks };
+    return { axisX, axisY, tickLength, spinePoints, ticks };
   }, [tiles]);
-
-  useEffect(() => {
-    if (!layout) {
-      return;
-    }
-
-    return () => {
-      [layout.spine, ...layout.ticks.map((tick) => tick.line)].forEach((line) => {
-        line.geometry.dispose();
-        line.material.dispose();
-      });
-    };
-  }, [layout]);
 
   if (!layout) {
     return null;
@@ -99,10 +75,10 @@ export function LevelAxis() {
 
   return (
     <group>
-      <primitive object={layout.spine} />
-      {layout.ticks.map(({ level, z, color, line }) => (
+      <Polyline points={layout.spinePoints} color={0x8888aa} />
+      {layout.ticks.map(({ level, z, color, points }) => (
         <group key={level}>
-          <primitive object={line} />
+          <Polyline points={points} color={color} />
           <Text
             position={[layout.axisX - layout.tickLength * 0.5, layout.axisY, z]}
             fontSize={layout.tickLength}

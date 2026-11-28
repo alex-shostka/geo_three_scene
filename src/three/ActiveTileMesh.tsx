@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { selectActiveTilesOnScene, selectFlyToTile } from '../store/settingsSlice';
 import { selectIsTileHovered, setHoveredTile } from '../store/tilesSlice';
 import type { ActiveTileRecord } from '../types';
+import { Polyline } from './Polyline';
 import { useTileShape } from './useTileShape';
 
 export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
@@ -13,7 +14,7 @@ export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
   const dispatch = useAppDispatch();
 
   const { west, east, south, north, baseColor, key } = record;
-  const { outline, center, size } = useTileShape(record, baseColor);
+  const { outlinePoints, center, size } = useTileShape(record);
 
   const isHoveredInStore = useAppSelector((state) => selectIsTileHovered(state, ACTIVE_TILE, key));
   const isHovered = activeTilesOnScene && isHoveredInStore;
@@ -40,7 +41,7 @@ export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
 
   return (
     <group>
-      <primitive object={outline} />
+      <Polyline points={outlinePoints} color={baseColor} />
       <mesh
         position={[center.x, center.y, center.z - 0.01]}
         onPointerOver={handlePointerOver}

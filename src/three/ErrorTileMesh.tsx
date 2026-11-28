@@ -6,6 +6,7 @@ import { selectFlyToTile } from '../store/settingsSlice';
 import { selectIsTileHovered, setHoveredTile } from '../store/tilesSlice';
 import { setTooltip } from '../store/uiSlice';
 import type { ErrorTileRecord } from '../types';
+import { Polyline } from './Polyline';
 import { useTileShape } from './useTileShape';
 
 const MAT_NORMAL = { color: 0xff2222, opacity: 0.55 };
@@ -18,7 +19,7 @@ export function ErrorTileMesh({ record }: { record: ErrorTileRecord }) {
 
   const { west, east, south, north, key } = record;
   const isHovered = useAppSelector((state) => selectIsTileHovered(state, ERROR_TILE, key));
-  const { outline, center, size } = useTileShape(record, OUTLINE_COLOR);
+  const { outlinePoints, center, size } = useTileShape(record);
   const mat = isHovered ? MAT_HOVER : MAT_NORMAL;
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
@@ -55,7 +56,7 @@ export function ErrorTileMesh({ record }: { record: ErrorTileRecord }) {
         <planeGeometry args={size} />
         <meshBasicMaterial color={mat.color} transparent opacity={mat.opacity} depthWrite={false} />
       </mesh>
-      <primitive object={outline} />
+      <Polyline points={outlinePoints} color={OUTLINE_COLOR} />
     </group>
   );
 }

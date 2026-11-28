@@ -1,33 +1,21 @@
-import { useEffect, useMemo } from 'react';
-import * as THREE from 'three';
+import { useMemo } from 'react';
 import { geoToScene, LEVEL_DEPTH } from '../lib/tileGeometry';
 import type { TileBounds } from '../types';
 
-export function useTileShape(
-  { west, east, south, north, level }: TileBounds & { level: number },
-  outlineColor: number,
-) {
-  const outline = useMemo(() => {
-    const geometry = new THREE.BufferGeometry().setFromPoints([
+export function useTileShape({ west, east, south, north, level }: TileBounds & { level: number }) {
+  const outlinePoints = useMemo(
+    () => [
       geoToScene(west, south, level),
       geoToScene(east, south, level),
       geoToScene(east, north, level),
       geoToScene(west, north, level),
       geoToScene(west, south, level),
-    ]);
-
-    return new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: outlineColor }));
-  }, [west, east, south, north, level, outlineColor]);
-
-  useEffect(() => {
-    return () => {
-      outline.geometry.dispose();
-      outline.material.dispose();
-    };
-  }, [outline]);
+    ],
+    [west, east, south, north, level],
+  );
 
   return {
-    outline,
+    outlinePoints,
     center: { x: (west + east) / 2, y: (south + north) / 2, z: -level * LEVEL_DEPTH },
     size: [east - west, north - south] as const,
   };

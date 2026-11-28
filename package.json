@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "jscpd": "npx -y jscpd@5 src --min-tokens 50 --ignore \"**/*.test.{ts,tsx}\"",
+    "lint": "npm run typecheck && npm run format:check && npm run stylelint:check",
     "madge": "npx -y madge@8 --circular --extensions ts,tsx src",
     "mutate": "stryker run",
     "prepare": "husky",
