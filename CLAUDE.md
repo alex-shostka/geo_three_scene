@@ -14,7 +14,7 @@ npm run jscpd            # copy-paste detection in src/
 npm run mutate           # Stryker mutation tests (scoped to ui/Settings)
 ```
 
-A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` and `npx vitest run` when `src/` or `package.json` has uncommitted changes and blocks finishing until both pass. A Husky pre-commit hook runs lint-staged: Prettier, Stylelint on CSS, and `scripts/check-no-comments.mjs` on `src/`. There is no ESLint: `typescript-eslint` does not support TypeScript 7 yet.
+A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` and `npx vitest run` when `src/` or `package.json` has uncommitted changes and blocks finishing until both pass. A PostToolUse hook runs Prettier on every file Claude writes or edits. A Husky pre-commit hook runs lint-staged: Prettier, Stylelint on CSS, and `scripts/check-no-comments.mjs` on `src/`. There is no ESLint: `typescript-eslint` does not support TypeScript 7 yet.
 
 ## Decisions that are easy to break
 
