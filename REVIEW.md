@@ -1,0 +1,40 @@
+# Review instructions
+
+Read by the `reviewer` subagent (`.claude/agents/reviewer.md`), by `/code-review`, and by any PR reviewer added later. `CLAUDE.md`, `docs/architecture.md` and `.claude/rules/react.md` hold the rules; this file says how to review against them.
+
+## Passes
+
+Run each pass and tag every finding with its pass:
+
+- **Bugs**: wrong behaviour, stale or missing state, broken cleanup, a case the old code handled and the new one doesn't, a hunk that breaks a caller.
+- **Decisions**: the change breaks a rule from "Decisions that are easy to break" in `CLAUDE.md` or from `.claude/rules/react.md`: Cesium viewer outside Redux, handlers reading `store.getState()`, high-frequency data kept out of React state, closed panels unmounted, GLB tiles added to the scene, Context used for app data, a handler-only value subscribed with a selector.
+- **Tests**: changed behaviour without a test, a bug fix without a test that reproduces it, a test that asserts nothing the change could break, weakened tests (`.skip`, `.only`, removed `expect`).
+- **Intent**: the change does what the task says and nothing else. When the task names a plan or spec file, check the change against it and flag what the plan requires and the diff doesn't do.
+- **Security**: secrets or tokens in code, untrusted tile or network data written into the DOM as HTML.
+
+## What Important means here
+
+Important: the app behaves wrongly, crashes (including a crash an `ErrorBoundary` hides), leaks memory or listeners, breaks a rule from the Decisions pass, or a bug fix lacks its reproducing test.
+
+Nit: everything else, including the Code style rules from `CLAUDE.md` that no tool checks (`.claude/skills/verify-change/reference.md`), naming, and simpler ways to write the same thing.
+
+Mark a finding you aren't sure about as unsure instead of leaving it out or raising its severity.
+
+## Cap the nits
+
+Report every Important finding. Report at most five nits, the ones closest to Important; give the rest as a count with their files.
+
+## Do not report
+
+- What tools already enforce: Prettier formatting, types (`npm run lint`), comments (`scripts/check-no-comments.mjs`), circular imports (`madge`), duplication (`jscpd`).
+- Lines the diff didn't touch, including the existing `as` assertions listed in `reference.md`.
+- Generated or local files: `dist/`, `reports/`, `public/`, `package-lock.json`, `plans/`.
+
+## Output
+
+A table, Important first:
+
+| Severity | Pass | File:Line | Issue | Failure scenario |
+| -------- | ---- | --------- | ----- | ---------------- |
+
+Then the nit count, and one line if the change makes `CLAUDE.md` or `docs/architecture.md` out of date, or repeats a mistake that a rule in `CLAUDE.md` would prevent.
