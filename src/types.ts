@@ -52,6 +52,7 @@ export interface GlbTileInfo extends TileBounds {
 export type GlbMetadata = Record<string, string | number | (string | number)[]>;
 
 export interface TileCardSection {
+  key: string;
   rows: [string, string][];
 }
 

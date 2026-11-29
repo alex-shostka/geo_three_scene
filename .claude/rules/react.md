@@ -14,7 +14,7 @@ React 19, React Three Fiber 9, no React Compiler. These rules describe how the e
 - `export function Name(props)` with props typed by `interface NameProps` above it and destructured in the parameter list. No `React.FC`, no `memo()`, no `forwardRef`: in React 19 `ref` is a regular prop.
 - Static values (material settings, colors, offsets) are `UPPER_CASE` constants at module level, not objects rebuilt on every render (`MAT_NORMAL` in `three/ErrorTileMesh.tsx`).
 - Handlers are `const handleX = (event: …) => { … }` inside the component. An inline arrow is fine for a single call: `onClick={() => dispatch(closeTileCard())}`.
-- List keys come from the data (`record.key`), not the array index. `components/TileCard.tsx` still uses an index; don't copy it.
+- List keys come from the data (`record.key`, `section.key`), not the array index. When the data has no unique field, add one where the list is built.
 
 ## Compound components
 

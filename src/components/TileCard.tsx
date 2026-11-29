@@ -15,8 +15,8 @@ export function TileCard() {
       </div>
       <div id="tile-card-body">
         {tileCard.sections.length === 0 && tileCard.message && <span className="tc-empty">{tileCard.message}</span>}
-        {tileCard.sections.map((section, i) => (
-          <div className="tc-mesh" key={i}>
+        {tileCard.sections.map((section) => (
+          <div className="tc-mesh" key={section.key}>
             <table className="tc-table">
               <tbody>
                 {section.rows.map(([k, v]) => (

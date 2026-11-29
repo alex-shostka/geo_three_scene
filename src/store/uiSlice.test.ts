@@ -26,7 +26,7 @@ describe('ui', () => {
 
   it('closing the tile card keeps its content', () => {
     const store = makeStore();
-    const sections: TileCardSection[] = [{ rows: [['url', '/tiles_glb/10/1/1.glb']] }];
+    const sections: TileCardSection[] = [{ key: 'info', rows: [['url', '/tiles_glb/10/1/1.glb']] }];
 
     store.dispatch(openTileCard({ title: '10 / 1 / 1', sections }));
 

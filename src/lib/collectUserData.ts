@@ -1,9 +1,13 @@
 import type { Object3D } from 'three';
 
-export type UserDataEntry = Record<string, unknown>;
+export interface UserDataEntry {
+  name: string;
+  userData: Record<string, unknown>;
+}
 
 export function collectUserData(root: Object3D): UserDataEntry[] {
   const seen = new Set<string>();
+  const usedNames = new Set<string>();
   const result: UserDataEntry[] = [];
 
   root.traverse((object) => {
@@ -17,8 +21,11 @@ export function collectUserData(root: Object3D): UserDataEntry[] {
       return;
     }
 
+    const name = object.name && !usedNames.has(object.name) ? object.name : object.uuid;
+
     seen.add(dedupeKey);
-    result.push(object.userData);
+    usedNames.add(name);
+    result.push({ name, userData: object.userData });
   });
 
   return result;

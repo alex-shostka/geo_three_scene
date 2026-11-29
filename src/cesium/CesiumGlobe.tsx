@@ -181,6 +181,7 @@ export function CesiumGlobe() {
 
       const sections: TileCardSection[] = [
         {
+          key: 'info',
           rows: [
             ['url', best.info.url],
             ['west', String(best.info.west)],
@@ -193,11 +194,15 @@ export function CesiumGlobe() {
 
       if (best.metadata) {
         sections.push({
+          key: 'metadata',
           rows: Object.entries(best.metadata).map(([k, v]) => [k, formatMetadataValue(k, v)]),
         });
       } else {
-        best.userData.forEach((entry) => {
-          sections.push({ rows: Object.entries(entry).map(([k, v]) => [k, formatMetadataValue(k, v)]) });
+        best.userData.forEach(({ name, userData }) => {
+          sections.push({
+            key: `mesh:${name}`,
+            rows: Object.entries(userData).map(([k, v]) => [k, formatMetadataValue(k, v)]),
+          });
         });
       }
 
