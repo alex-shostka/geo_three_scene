@@ -12,7 +12,7 @@ Do not change anything: no file edits, no npm install or npm update, no git comm
 1. Run `npm outdated` and read package.json. For each direct dependency with a newer version, note the current, wanted and latest versions, and whether the range in package.json allows the latest. A caret on a 0.x version (`^0.185.1`) allows only patch releases.
 2. For cesium, three, @react-three/fiber, @react-three/drei, vite, vitest and typescript, read the release notes or changelog between the installed and the latest version and list breaking changes and deprecations. three ships breaking changes in minor releases, so check the three.js migration guide for every release in between.
 3. Check peer dependencies: would updating three, react or vite break the peer ranges of @react-three/fiber, @react-three/drei, three-stdlib, @vitejs/plugin-react or vitest? Note nested copies (`npm ls three`).
-4. Check whether typescript-eslint supports TypeScript 7 yet. The project has no ESLint only because of that; if support exists, give the version.
+4. Check whether typescript-eslint supports TypeScript 7 yet; the project has no ESLint only because of that. Run `npm view typescript-eslint version peerDependencies` and `npm view typescript-eslint@canary version peerDependencies`. Support exists only when the `typescript` peer range includes the installed version (`npm ls typescript`); blog posts and issues don't count. Report both ranges, and if one includes it, the first version that does.
 
 ## Output
 
