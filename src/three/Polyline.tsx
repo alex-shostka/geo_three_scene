@@ -4,7 +4,12 @@ import { Line, type Vector3 } from 'three';
 
 extend({ ThreeLine: Line });
 
-export function Polyline({ points, color }: { points: readonly Vector3[]; color: number }) {
+interface PolylineProps {
+  points: readonly Vector3[];
+  color: number;
+}
+
+export function Polyline({ points, color }: PolylineProps) {
   const positions = useMemo(() => new Float32Array(points.flatMap(({ x, y, z }) => [x, y, z])), [points]);
 
   return (

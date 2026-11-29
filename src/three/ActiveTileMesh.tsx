@@ -8,7 +8,11 @@ import type { ActiveTileRecord } from '../types';
 import { Polyline } from './Polyline';
 import { useTileShape } from './useTileShape';
 
-export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
+interface ActiveTileMeshProps {
+  record: ActiveTileRecord;
+}
+
+export function ActiveTileMesh({ record }: ActiveTileMeshProps) {
   const activeTilesOnScene = useAppSelector(selectActiveTilesOnScene);
   const dispatch = useAppDispatch();
   const store = useAppStore();

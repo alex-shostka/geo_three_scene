@@ -13,7 +13,11 @@ const MAT_NORMAL = { color: 0xff2222, opacity: 0.55 };
 const MAT_HOVER = { color: 0xff8800, opacity: 0.8 };
 const OUTLINE_COLOR = 0xff0000;
 
-export function ErrorTileMesh({ record }: { record: ErrorTileRecord }) {
+interface ErrorTileMeshProps {
+  record: ErrorTileRecord;
+}
+
+export function ErrorTileMesh({ record }: ErrorTileMeshProps) {
   const dispatch = useAppDispatch();
   const store = useAppStore();
 
