@@ -25,11 +25,23 @@ Run `git diff <base>` and read every hunk, including new untracked files.
 - **Code style.** Check each hunk against the Code style section of `CLAUDE.md`. The rules no tool checks are listed in [reference.md](reference.md).
 - **Scope.** Flag changes that the task didn't ask for.
 
-## 3. Browser check when needed
+## 3. Fresh review
+
+The session that wrote the code tends to defend its own approach. If the diff touches `src/`, have a reviewer with no memory of how it was built read it: start one `general-purpose` subagent with the Agent tool.
+
+Give it only what a new reviewer would get:
+
+- the base ref and the command `git diff <base>` (plus `git status --short` for new untracked files);
+- what the change is meant to do, in one or two sentences from the user's request, not from your plan or reasoning;
+- the instruction to read `CLAUDE.md` and `docs/architecture.md` first, not to edit files or run git commands that change state, and to return a list of concrete bugs, each with `file:line` and a failure scenario (inputs or state, then the wrong result).
+
+Check every finding yourself against the code. Fix the real ones and run step 1 again. Reject a finding only with a reason you can point to in the code, and list it in the report either way. Don't pass the subagent your own conclusions to confirm.
+
+## 4. Browser check when needed
 
 If the diff touches `src/three/`, `src/cesium/`, `src/components/` or `style.css`, run the `verify-in-browser` skill. Build and tests don't catch an error swallowed by an `ErrorBoundary` with a `null` fallback.
 
-## 4. Report
+## 5. Report
 
 End with a table and a verdict:
 
@@ -38,6 +50,7 @@ End with a table and a verdict:
 | lint / tests / build / madge / jscpd | PASS or FAIL             | the line from `check.sh`, e.g. `97 passed` |
 | weakened tests                       | none / list              | the signals and what you found in the diff |
 | code style                           | clean / list             | `file:line` and the rule                   |
+| fresh review                         | none / list / not needed | each finding: fixed, or rejected and why   |
 | browser                              | PASS / FAIL / not needed | what was checked                           |
 
 Verdict: **PASS** only if every row passes. Otherwise **FAIL** with the list of what is left. Don't commit; suggest a commit message instead.
