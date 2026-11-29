@@ -38,3 +38,4 @@ A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` 
 - Named exports, not `export default`.
 - Type-only imports use `import type` / `type` specifiers.
 - Tests sit next to the code (`*.test.ts(x)`); slice tests go through a real store from `makeStore()`, UI tests query by role and accessible name.
+- A bug fix starts with a test that reproduces the bug: run it, confirm it fails for the reason in the bug report, then fix the code without changing that test. If the bug can't be reproduced in a test (only visible in the browser), say so and describe the manual check instead.

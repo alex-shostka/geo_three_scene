@@ -38,8 +38,12 @@ if [ "$mode" = "stop" ]; then
   exit 0
 fi
 
+port_taken() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1
+}
+
 case "$mode" in
-  dev) port="${2:-5199}" ;;
+  dev) port="${2:-}" ;;
   preview) port="${2:-4173}" ;;
   *)
     echo "usage: serve.sh dev|preview [port] [keep] | serve.sh stop [port]"
@@ -47,12 +51,28 @@ case "$mode" in
     ;;
 esac
 
+if [ -z "$port" ]; then
+  for candidate in $(seq 5199 5218); do
+    stop_tracked "$candidate"
+
+    if ! port_taken "$candidate"; then
+      port="$candidate"
+      break
+    fi
+  done
+
+  if [ -z "$port" ]; then
+    echo "ports 5199-5218 are all taken"
+    exit 1
+  fi
+fi
+
 keep="${3:-}"
 log="${TMPDIR:-/tmp}/geo-three-scene-$mode-$port.log"
 
 stop_tracked "$port"
 
-if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+if port_taken "$port"; then
   echo "port $port is taken by a process this script didn't start; pick another port"
   exit 1
 fi

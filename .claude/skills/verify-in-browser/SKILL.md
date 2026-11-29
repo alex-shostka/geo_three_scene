@@ -1,6 +1,6 @@
 ---
 name: verify-in-browser
-description: Open the running app in Chrome and confirm a UI change actually works — the Three.js overlay renders, panels open without errors, the globe draws, the console is clean. Use after changing src/three, src/cesium, src/components or style.css, when verify-change asks for it, or when the user asks to check the app in the browser.
+description: Open the running app in Chrome and confirm a UI change actually works — the Three.js overlay renders, panels open without errors, the globe draws, the console is clean. Preloaded by the browser-verifier subagent, which verify-change starts after changes to src/three, src/cesium, src/components or style.css; also use it when the user asks to check the app in the browser.
 ---
 
 # Verify in the browser
@@ -13,12 +13,12 @@ Build and tests miss what only happens at runtime: `App.tsx` wraps the overlay a
 .claude/skills/verify-in-browser/serve.sh dev
 ```
 
-It starts Vite on port 5199 (so it doesn't clash with the user's own `npm run dev` on 5173), waits until it answers and prints the URL.
+It starts Vite on the first free port from 5199 up (so it doesn't clash with the user's own `npm run dev` on 5173 or with a session in another worktree), waits until it answers and prints the URL. Use that URL below.
 
 ## 2. Load the page with console tracking on
 
 1. `tabs_context_mcp` (with `createIfEmpty: true` it already gives an empty tab), or `tabs_create_mcp`.
-2. Navigate to `http://localhost:5199/`, call `read_console_messages` with `clear: true`, then navigate to the same URL again. Console capture starts at the first call and can't start on the empty `chrome://newtab` page, so the reload is what records errors thrown while the page loads.
+2. Navigate to the printed URL, call `read_console_messages` with `clear: true`, then navigate to the same URL again. Console capture starts at the first call and can't start on the empty `chrome://newtab` page, so the reload is what records errors thrown while the page loads.
 3. Wait about 8 s for the globe and the first tiles. Steps 2–3 and the probe fit into one `browser_batch`.
 
 In `javascript_tool`, use top-level `await` for anything asynchronous; an `async` IIFE returns `{}` instead of its result.
