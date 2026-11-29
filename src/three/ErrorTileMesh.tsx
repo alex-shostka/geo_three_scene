@@ -1,7 +1,7 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { flyCameraToTile } from '../cesium/viewerStore';
 import { ERROR_TILE } from '../constants';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector, useAppStore } from '../store/hooks';
 import { selectFlyToTile } from '../store/settingsSlice';
 import { selectIsTileHovered, setHoveredTile } from '../store/tilesSlice';
 import { setTooltip } from '../store/uiSlice';
@@ -14,8 +14,8 @@ const MAT_HOVER = { color: 0xff8800, opacity: 0.8 };
 const OUTLINE_COLOR = 0xff0000;
 
 export function ErrorTileMesh({ record }: { record: ErrorTileRecord }) {
-  const flyToTile = useAppSelector(selectFlyToTile);
   const dispatch = useAppDispatch();
+  const store = useAppStore();
 
   const { west, east, south, north, key } = record;
   const isHovered = useAppSelector((state) => selectIsTileHovered(state, ERROR_TILE, key));
@@ -39,7 +39,7 @@ export function ErrorTileMesh({ record }: { record: ErrorTileRecord }) {
     }
   };
   const handleClick = () => {
-    if (flyToTile) {
+    if (selectFlyToTile(store.getState())) {
       flyCameraToTile({ west, east, south, north });
     }
   };

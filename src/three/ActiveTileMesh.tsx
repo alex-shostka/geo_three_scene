@@ -1,7 +1,7 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { flyCameraToTile } from '../cesium/viewerStore';
 import { ACTIVE_TILE } from '../constants';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector, useAppStore } from '../store/hooks';
 import { selectActiveTilesOnScene, selectFlyToTile } from '../store/settingsSlice';
 import { selectIsTileHovered, setHoveredTile } from '../store/tilesSlice';
 import type { ActiveTileRecord } from '../types';
@@ -10,8 +10,8 @@ import { useTileShape } from './useTileShape';
 
 export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
   const activeTilesOnScene = useAppSelector(selectActiveTilesOnScene);
-  const flyToTile = useAppSelector(selectFlyToTile);
   const dispatch = useAppDispatch();
+  const store = useAppStore();
 
   const { west, east, south, north, baseColor, key } = record;
   const { outlinePoints, center, size } = useTileShape(record);
@@ -34,7 +34,7 @@ export function ActiveTileMesh({ record }: { record: ActiveTileRecord }) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
 
-    if (activeTilesOnScene && flyToTile) {
+    if (activeTilesOnScene && selectFlyToTile(store.getState())) {
       flyCameraToTile({ west, east, south, north });
     }
   };
