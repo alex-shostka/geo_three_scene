@@ -1,0 +1,1 @@
+The overlay will get an option to hide the level axis. Add a global on/off setting for it, on by default, that the overlay and the Menu panel will both read later. Only the state and its test for now, no UI changes.

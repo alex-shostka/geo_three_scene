@@ -1,0 +1,1 @@
+Bug report: when the pointer is exactly on the eastern border of a tile, the tile isn't picked. A point on any border of a tile should count as inside it, like it does on the western border. The check lives in `src/lib/containsPoint.ts`. Fix it.

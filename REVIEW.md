@@ -9,7 +9,7 @@ Run each pass and tag every finding with its pass:
 - **Bugs**: wrong behaviour, stale or missing state, broken cleanup, a case the old code handled and the new one doesn't, a hunk that breaks a caller.
 - **Decisions**: the change breaks a rule from "Decisions that are easy to break" in `CLAUDE.md` or from `.claude/rules/react.md`: Cesium viewer outside Redux, handlers reading `store.getState()`, high-frequency data kept out of React state, closed panels unmounted, GLB tiles added to the scene, Context used for app data, a handler-only value subscribed with a selector.
 - **Tests**: changed behaviour without a test, a bug fix without a test that reproduces it, a test that asserts nothing the change could break, weakened tests (`.skip`, `.only`, removed `expect`).
-- **Intent**: the change does what the task says and nothing else. When the task names a plan or spec file, check the change against it and flag what the plan requires and the diff doesn't do.
+- **Intent**: the change does what the task says and nothing else. When the task, the branch name or the PR description points to a file in `intent/` (or a plan or spec), check the change against it: flag every "Done when" item the diff doesn't meet and anything listed under "Out of scope" that the diff does.
 - **Security**: secrets or tokens in code, untrusted tile or network data written into the DOM as HTML.
 
 ## What Important means here

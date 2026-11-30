@@ -1,0 +1,1 @@
+Add a function `formatDuration(ms: number): string` in `src/lib/formatDuration.ts` for the Benchmark panel. Under one second it shows milliseconds (`850` → `"850 ms"`), under a minute seconds with one decimal (`12340` → `"12.3 s"`), otherwise minutes and whole seconds (`125000` → `"2 min 5 s"`). Add tests. Don't use it anywhere yet.

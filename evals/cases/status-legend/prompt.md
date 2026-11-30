@@ -1,0 +1,1 @@
+Create a `StatusLegend` component in `src/components/StatusLegend.tsx` for the overlay. It takes an `items` prop: a list of tile statuses, each with `status`, `label` and `color`. It shows each one as a color swatch with its label. Add a test. Don't render it anywhere in the app yet.

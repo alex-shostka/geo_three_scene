@@ -12,6 +12,7 @@ npm run build            # production build into dist/
 npm run madge            # circular import check
 npm run jscpd            # copy-paste detection in src/
 npm run mutate           # Stryker mutation tests (scoped to ui/Settings)
+bash evals/run.sh        # evals of the Claude setup itself, runs claude -p (costs money), see evals/README.md
 ```
 
 A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` and `npx vitest run` when `src/` or `package.json` has uncommitted changes and blocks finishing until both pass. A PostToolUse hook runs Prettier on every file Claude writes or edits. PreToolUse hooks deny edits to `package-lock.json`, `dist/`, `reports/`, `.claude/hooks/` and `.claude/settings.json`, and ask before any `git push`. A Husky pre-commit hook runs lint-staged: Prettier, Stylelint on CSS, and `scripts/check-no-comments.mjs` on `src/`. There is no ESLint: `typescript-eslint` does not support TypeScript 7 yet.

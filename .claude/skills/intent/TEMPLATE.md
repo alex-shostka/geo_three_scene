@@ -1,0 +1,33 @@
+# NN. Short title
+
+Post: `plans/posts/NN-name.md` (or "none")
+Branch: `post/NN-short-name`
+
+## Problem
+
+Who runs into it and how it shows. Evidence if there is any: a measurement, a screenshot, a bug report.
+
+## Outcome
+
+What is true after the change, in terms of what a user or a developer sees. One or two sentences.
+
+## Done when
+
+- [ ] A check someone else can run: a test, a UI state, a benchmark number with its conditions.
+- [ ] …
+
+## Affected areas
+
+Modules, panels and data formats the change touches (`src/bench/`, Benchmark panel, result JSON `schemaVersion`).
+
+## Constraints
+
+What must not change: prod URL parameters, the result JSON format, no new dependencies, performance budget.
+
+## Out of scope
+
+What a reader could expect from this change and it won't do, with where it goes instead (a later post, a separate fix).
+
+## Open questions
+
+Questions the change can't answer yet. Remove the section when there are none.
