@@ -1,6 +1,8 @@
 import { createAsyncThunk, createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { getViewer } from '../cesium/viewerStore';
 import { BENCHMARK_STATUS } from '../constants';
+import { WORST_FRAMES_SHOWN } from '../lib/benchmark/benchmarkConfig';
+import type { WorstFrame } from '../lib/benchmark/frameTimes';
 import { summarizeRoute, summarizeRuns, warmupRunsFor, type LoadStepResult } from '../lib/benchmark/summarizeRuns';
 
 export interface RunConditions {
@@ -9,7 +11,15 @@ export interface RunConditions {
   devicePixelRatio: number;
   flightSeconds: number;
   maximumScreenSpaceError: number;
+  overlay: boolean;
+  glbTiles: boolean;
   runs: number;
+}
+
+export interface RunWorstFrame extends WorstFrame {
+  run: number;
+  step: number;
+  label: string;
 }
 
 export interface InitialLoad {
@@ -23,6 +33,7 @@ interface BenchmarkState {
   status: BenchmarkStatus;
   initialLoad: InitialLoad | null;
   conditions: RunConditions | null;
+  refreshRateHz: number | null;
   runs: LoadStepResult[][];
   error: string | null;
 }
@@ -31,6 +42,7 @@ const initialState: BenchmarkState = {
   status: BENCHMARK_STATUS.IDLE,
   initialLoad: null,
   conditions: null,
+  refreshRateHz: null,
   runs: [],
   error: null,
 };
@@ -45,6 +57,18 @@ const computeStepSummaries = createSelector([selectRuns, selectWarmupRuns], (run
 const computeRouteSummary = createSelector(
   [selectRuns, selectWarmupRuns, computeStepSummaries],
   (runs, warmupRuns, summaries) => summarizeRoute(runs, warmupRuns, summaries.length),
+);
+const computeWorstFrames = createSelector([selectRuns, selectWarmupRuns], (runs, warmupRuns) =>
+  runs
+    .flatMap((steps, index) =>
+      index < warmupRuns
+        ? []
+        : steps.flatMap(({ step, label, frames }) =>
+            frames.worst.map((frame): RunWorstFrame => ({ ...frame, run: index + 1, step, label })),
+          ),
+    )
+    .sort((a, b) => b.durationMs - a.durationMs)
+    .slice(0, WORST_FRAMES_SHOWN),
 );
 const countFinishedSteps = createSelector([selectRuns], (runs) => runs.reduce((total, run) => total + run.length, 0));
 
@@ -62,6 +86,7 @@ export const runBenchmark = createAsyncThunk<void, RunConditions>(
       runs: conditions.runs,
       flightSeconds: conditions.flightSeconds,
       signal,
+      onRefreshRate: (hz) => dispatch(refreshRateMeasured(hz)),
       onRunStart: () => dispatch(benchmarkRunStarted()),
       onStep: (result) => dispatch(benchmarkStepFinished(result)),
     });
@@ -75,6 +100,9 @@ export const benchmarkSlice = createSlice({
     initialLoadMeasured(state, action: PayloadAction<InitialLoad>) {
       state.initialLoad = action.payload;
     },
+    refreshRateMeasured(state, action: PayloadAction<number | null>) {
+      state.refreshRateHz = action.payload;
+    },
     benchmarkRunStarted(state) {
       state.runs.push([]);
     },
@@ -87,6 +115,7 @@ export const benchmarkSlice = createSlice({
       .addCase(runBenchmark.pending, (state, action) => {
         state.status = BENCHMARK_STATUS.RUNNING;
         state.conditions = action.meta.arg;
+        state.refreshRateHz = null;
         state.runs = [];
         state.error = null;
       })
@@ -109,6 +138,9 @@ export const benchmarkSlice = createSlice({
     selectInitialLoad: (state) => state.initialLoad,
     selectBenchmarkConditions: (state) => state.conditions,
     selectBenchmarkRuns: (state) => state.runs,
+    selectRefreshRate: (state) => state.refreshRateHz,
+    selectWorstFrames: computeWorstFrames,
+    selectLoafSupported: (state) => state.runs.flat()[0]?.frames.loafSupported ?? true,
     selectBenchmarkError: (state) => state.error,
     selectStepSummaries: computeStepSummaries,
     selectRouteSummary: computeRouteSummary,
@@ -121,12 +153,16 @@ export const benchmarkSlice = createSlice({
   },
 });
 
-export const { initialLoadMeasured, benchmarkRunStarted, benchmarkStepFinished } = benchmarkSlice.actions;
+export const { initialLoadMeasured, refreshRateMeasured, benchmarkRunStarted, benchmarkStepFinished } =
+  benchmarkSlice.actions;
 export const {
   selectBenchmarkStatus,
   selectInitialLoad,
   selectBenchmarkConditions,
   selectBenchmarkRuns,
+  selectRefreshRate,
+  selectWorstFrames,
+  selectLoafSupported,
   selectBenchmarkError,
   selectStepSummaries,
   selectRouteSummary,
