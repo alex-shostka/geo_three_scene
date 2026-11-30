@@ -3,7 +3,9 @@ import {
   DEFAULT_FLIGHT_SECONDS,
   DEFAULT_MAXIMUM_SCREEN_SPACE_ERROR,
   readFlightSeconds,
+  readGlbTiles,
   readMaximumScreenSpaceError,
+  readOverlayEnabled,
 } from './benchmarkConfig';
 
 describe('readFlightSeconds', () => {
@@ -25,5 +27,25 @@ describe('readMaximumScreenSpaceError', () => {
     ['?bench&msse=sharp', DEFAULT_MAXIMUM_SCREEN_SPACE_ERROR],
   ])('reads %s as %d', (search, value) => {
     expect(readMaximumScreenSpaceError(search)).toBe(value);
+  });
+});
+
+describe('readOverlayEnabled', () => {
+  it.each([
+    ['?bench', true],
+    ['?bench&overlay=off', false],
+    ['?bench&overlay=on', true],
+  ])('reads %s as %s', (search, enabled) => {
+    expect(readOverlayEnabled(search)).toBe(enabled);
+  });
+});
+
+describe('readGlbTiles', () => {
+  it.each([
+    ['?bench', false],
+    ['?bench&glb=on', true],
+    ['?bench&glb=off', false],
+  ])('reads %s as %s', (search, enabled) => {
+    expect(readGlbTiles(search)).toBe(enabled);
   });
 });

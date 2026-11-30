@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BENCHMARK_STATUS } from '../constants';
+import type { LoadStepResult } from '../lib/benchmark/summarizeRuns';
 import {
   benchmarkRunStarted,
   benchmarkStepFinished,
   initialLoadMeasured,
+  refreshRateMeasured,
   runBenchmark,
   selectBenchmarkConditions,
   selectBenchmarkError,
@@ -12,8 +14,11 @@ import {
   selectFinishedStepsCount,
   selectInitialLoad,
   selectLastOverlay,
+  selectLoafSupported,
+  selectRefreshRate,
   selectRouteSummary,
   selectStepSummaries,
+  selectWorstFrames,
 } from './benchmarkSlice';
 import { makeStore } from './index';
 
@@ -24,6 +29,11 @@ const step = {
   loadMs: 3400,
   afterArrivalMs: 400,
   frame: { map: { drawCalls: 120, triangles: 250_000, largestCall: 131_072 }, overlay: null },
+  frames: {
+    stats: { count: 180, p50Ms: 16.7, p95Ms: 40, p99Ms: 90, maxMs: 120, slowShare: 0.02 },
+    worst: [{ endMs: 900, durationMs: 120, scripts: null }],
+    loafSupported: true,
+  },
   tiles: { count: 40, triangles: 22_800, requests: 25, bytes: 310_000, levels: [{ level: 10, tiles: 40 }] },
 };
 const conditions = {
@@ -32,8 +42,23 @@ const conditions = {
   devicePixelRatio: 2,
   flightSeconds: 3,
   maximumScreenSpaceError: 2,
+  overlay: true,
+  glbTiles: false,
   runs: 1,
 };
+
+function storeWithWarmupAndMeasuredRun(warmupStep: LoadStepResult, measuredStep: LoadStepResult) {
+  const store = makeStore();
+
+  store.dispatch(runBenchmark.pending('req-1', { ...conditions, runs: 2 }));
+  store.dispatch(benchmarkRunStarted());
+  store.dispatch(benchmarkStepFinished(warmupStep));
+  store.dispatch(benchmarkRunStarted());
+  store.dispatch(benchmarkStepFinished(measuredStep));
+
+  return store;
+}
+
 const started = runBenchmark.pending('req-1', conditions);
 const failed = runBenchmark.rejected(new Error('Tiles did not finish loading within 60 s'), 'req-1', conditions);
 
@@ -123,16 +148,10 @@ describe('benchmark', () => {
   });
 
   it('summarizes measured runs and memoizes the result', () => {
-    const store = makeStore();
     const warmupStep = { ...step, loadMs: 5000 };
     const overlay = { drawCalls: 8, triangles: 16 };
     const measuredStep = { ...step, loadMs: 3000, frame: { ...step.frame, overlay } };
-
-    store.dispatch(runBenchmark.pending('req-1', { ...conditions, runs: 2 }));
-    store.dispatch(benchmarkRunStarted());
-    store.dispatch(benchmarkStepFinished(warmupStep));
-    store.dispatch(benchmarkRunStarted());
-    store.dispatch(benchmarkStepFinished(measuredStep));
+    const store = storeWithWarmupAndMeasuredRun(warmupStep, measuredStep);
 
     const state = store.getState();
 
@@ -156,6 +175,9 @@ describe('benchmark', () => {
         medianTileTriangles: 22_800,
         medianTileRequests: 25,
         medianTileBytes: 310_000,
+        medianFrameP50Ms: 16.7,
+        medianFrameP95Ms: 40,
+        medianFps: 1000 / 16.7,
         levels: [{ level: 10, tiles: 40 }],
       },
     ]);
@@ -167,5 +189,48 @@ describe('benchmark', () => {
     });
     expect(selectStepSummaries(state)).toBe(selectStepSummaries(state));
     expect(selectRouteSummary(state)).toBe(selectRouteSummary(state));
+  });
+
+  it('lists the slowest frames of the measured runs, slowest first', () => {
+    const frameOf = (endMs: number, durationMs: number) => ({ endMs, durationMs, scripts: [] });
+    const warmupStep = { ...step, frames: { ...step.frames, worst: [frameOf(100, 900)] } };
+    const measuredStep = {
+      ...step,
+      frames: {
+        ...step.frames,
+        worst: [40, 300, 60, 80, 200, 70].map((durationMs, index) => frameOf(index, durationMs)),
+      },
+    };
+    const store = storeWithWarmupAndMeasuredRun(warmupStep, measuredStep);
+
+    const worst = selectWorstFrames(store.getState());
+
+    expect(worst.map((frame) => frame.durationMs)).toEqual([300, 200, 80, 70, 60]);
+    expect(worst[0]).toMatchObject({ run: 2, step: 1, label: '50 km' });
+  });
+
+  it('remembers the refresh rate until the next run starts', () => {
+    const store = makeStore();
+
+    store.dispatch(started);
+    store.dispatch(refreshRateMeasured(120));
+
+    expect(selectRefreshRate(store.getState())).toBe(120);
+
+    store.dispatch(started);
+
+    expect(selectRefreshRate(store.getState())).toBeNull();
+  });
+
+  it('reports whether the browser gave Long Animation Frames', () => {
+    const store = makeStore();
+
+    expect(selectLoafSupported(store.getState())).toBe(true);
+
+    store.dispatch(started);
+    store.dispatch(benchmarkRunStarted());
+    store.dispatch(benchmarkStepFinished({ ...step, frames: { ...step.frames, loafSupported: false } }));
+
+    expect(selectLoafSupported(store.getState())).toBe(false);
   });
 });

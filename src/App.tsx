@@ -10,15 +10,20 @@ import { NetworkPanel } from './components/NetworkPanel';
 import { SidePanel } from './components/SidePanel';
 import { TileCard } from './components/TileCard';
 import { TileTooltip } from './components/TileTooltip';
+import { readOverlayEnabled } from './lib/benchmark/benchmarkConfig';
 import { ThreeOverlay } from './three/ThreeOverlay';
+
+const OVERLAY_ENABLED = readOverlayEnabled(window.location.search);
 
 export function App() {
   return (
     <>
       <CesiumGlobe />
-      <ErrorBoundary fallback={() => null}>
-        <ThreeOverlay />
-      </ErrorBoundary>
+      {OVERLAY_ENABLED && (
+        <ErrorBoundary fallback={() => null}>
+          <ThreeOverlay />
+        </ErrorBoundary>
+      )}
       <ErrorBoundary fallback={() => null}>
         <SidePanel />
       </ErrorBoundary>

@@ -5,7 +5,9 @@ import { App } from './App';
 import { AppFallback } from './components/AppFallback';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BENCHMARK_PANEL } from './constants';
+import { readGlbTiles } from './lib/benchmark/benchmarkConfig';
 import { makeStore } from './store';
+import { setGlbTiles } from './store/settingsSlice';
 import { togglePanel } from './store/uiSlice';
 
 const container = document.getElementById('root');
@@ -18,6 +20,10 @@ const store = makeStore();
 
 if (new URLSearchParams(window.location.search).has('bench')) {
   store.dispatch(togglePanel(BENCHMARK_PANEL));
+}
+
+if (readGlbTiles(window.location.search)) {
+  store.dispatch(setGlbTiles(true));
 }
 
 createRoot(container).render(

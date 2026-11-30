@@ -7,9 +7,13 @@ import { BENCHMARK_PANEL, BENCHMARK_STATUS, EMPTY_VALUE } from '../constants';
 import { useWebVitals } from '../hooks/useWebVitals';
 import {
   BENCHMARK_RUN_OPTIONS,
+  BENCHMARK_SCHEMA_VERSION,
   readFlightSeconds,
   readMaximumScreenSpaceError,
+  readOverlayEnabled,
+  SLOW_FRAME_MS,
 } from '../lib/benchmark/benchmarkConfig';
+import type { ScriptAttribution } from '../lib/benchmark/frameTimes';
 import { warmupRunsFor, type StepSummary } from '../lib/benchmark/summarizeRuns';
 import { formatTileLevels } from '../lib/benchmark/tileStats';
 import { describeElement } from '../lib/describeElement';
@@ -24,11 +28,15 @@ import {
   selectFinishedStepsCount,
   selectInitialLoad,
   selectLastOverlay,
+  selectLoafSupported,
+  selectRefreshRate,
   selectRouteSummary,
   selectStepSummaries,
+  selectWorstFrames,
   type RunConditions,
 } from '../store/benchmarkSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { selectGlbTiles } from '../store/settingsSlice';
 import { Panel } from './ui/Panel';
 import { StatsTable } from './ui/StatsTable';
 import { usePanel } from './usePanel';
@@ -65,13 +73,29 @@ function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1000)} KB`;
 }
 
-function currentConditions(runs: number): RunConditions {
+function formatFrameMs(ms: number): string {
+  return `${ms.toFixed(1)} ms`;
+}
+
+function formatScript(scripts: ScriptAttribution[] | null): string {
+  const [longest] = scripts ?? [];
+
+  if (!longest) {
+    return EMPTY_VALUE;
+  }
+
+  return `${longest.functionName || longest.invoker || 'anonymous'} · ${longest.source} · ${Math.round(longest.durationMs)} ms`;
+}
+
+function currentConditions(runs: number, glbTiles: boolean): RunConditions {
   return {
     width: window.innerWidth,
     height: window.innerHeight,
     devicePixelRatio: Number(window.devicePixelRatio.toFixed(2)),
     flightSeconds: readFlightSeconds(window.location.search),
     maximumScreenSpaceError: readMaximumScreenSpaceError(window.location.search),
+    overlay: readOverlayEnabled(window.location.search),
+    glbTiles,
     runs,
   };
 }
@@ -93,6 +117,10 @@ export function BenchmarkPanel() {
   const error = useAppSelector(selectBenchmarkError);
   const runConditions = useAppSelector(selectBenchmarkConditions);
   const initialLoad = useAppSelector(selectInitialLoad);
+  const glbTiles = useAppSelector(selectGlbTiles);
+  const refreshRateHz = useAppSelector(selectRefreshRate);
+  const worstFrames = useAppSelector(selectWorstFrames);
+  const loafSupported = useAppSelector(selectLoafSupported);
   const lcp = useWebVitals().LCP;
   const viewer = useViewer();
   const dispatch = useAppDispatch();
@@ -113,7 +141,7 @@ export function BenchmarkPanel() {
     return showTileTriangleGrid(viewer);
   }, [viewer, tileWireframe]);
 
-  const conditions = runConditions ?? currentConditions(runCount);
+  const conditions = runConditions ?? currentConditions(runCount, glbTiles);
   const warmupRuns = warmupRunsFor(conditions.runs);
 
   const summaries = useAppSelector(selectStepSummaries);
@@ -140,19 +168,22 @@ export function BenchmarkPanel() {
   const start = () => {
     setShowTileTriangles(false);
 
-    const task = dispatch(runBenchmark(currentConditions(runCount)));
+    const task = dispatch(runBenchmark(currentConditions(runCount, glbTiles)));
 
     abortRef.current = () => task.abort();
   };
 
   const exportResults = () => {
     downloadJson(`benchmark-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`, {
+      schemaVersion: BENCHMARK_SCHEMA_VERSION,
       date: new Date().toISOString(),
       userAgent: navigator.userAgent,
       conditions,
+      refreshRateHz,
       warmupRuns,
       route,
       steps: summaries,
+      worstFrames,
       runs,
     });
   };
@@ -195,6 +226,9 @@ export function BenchmarkPanel() {
           <span className="benchmark-conditions">
             {conditions.width}×{conditions.height} · DPR {conditions.devicePixelRatio} · flight{' '}
             {conditions.flightSeconds} s · SSE {conditions.maximumScreenSpaceError}
+            {!conditions.overlay && ' · overlay off'}
+            {conditions.glbTiles && ' · GLB on'}
+            {refreshRateHz !== null && ` · ${refreshRateHz} Hz`}
           </span>
         </div>
         {error && <p className="benchmark-error">{error}</p>}
@@ -272,6 +306,55 @@ export function BenchmarkPanel() {
           {status === BENCHMARK_STATUS.CANCELLED && (
             <p className="benchmark-note benchmark-warning">
               Cancelled in run {runs.length} of {conditions.runs}, after {finishedSteps} steps in total.
+            </p>
+          )}
+        </Panel.Section>
+
+        <Panel.Section title="Camera flight">
+          <p className="benchmark-note benchmark-route-note">
+            How long each frame took while the camera flew to the step. Average FPS hides single slow frames; the 95th
+            percentile shows them. FPS here is 1000 divided by the median frame, and it can't go above the screen
+            refresh rate
+            {refreshRateHz !== null && ` (${refreshRateHz} Hz here)`}.
+          </p>
+          <StatsTable
+            columns={['#', 'Height', 'Median frame', 'p95 frame', 'FPS']}
+            rows={summaries}
+            getRowKey={(summary) => summary.step}
+            emptyText={running ? 'Measuring…' : 'Press Start to measure'}
+            renderRow={({ step, label, medianFrameP50Ms, medianFrameP95Ms, medianFps }) => (
+              <StatsTable.Row>
+                <td>{step}</td>
+                <td>{label}</td>
+                <td>{formatFrameMs(medianFrameP50Ms)}</td>
+                <td>{formatFrameMs(medianFrameP95Ms)}</td>
+                <td>{Math.round(medianFps)}</td>
+              </StatsTable.Row>
+            )}
+          />
+          <p className="benchmark-note benchmark-route-note">
+            The slowest frames of the measured runs. Script is the longest script in that frame, reported by the Long
+            Animation Frames API for frames over {SLOW_FRAME_MS} ms.
+          </p>
+          <StatsTable
+            columns={['Frame', 'Step', 'Script']}
+            rows={worstFrames}
+            getRowKey={(frame) => `${frame.run}-${frame.step}-${frame.endMs}`}
+            emptyText={running ? 'Measuring…' : 'Press Start to measure'}
+            renderRow={({ durationMs, run, step, label, scripts }) => (
+              <StatsTable.Row>
+                <td>{formatFrameMs(durationMs)}</td>
+                <td>
+                  {conditions.runs > 1 && `run ${run} · `}
+                  {step} · {label}
+                </td>
+                <td>{formatScript(scripts)}</td>
+              </StatsTable.Row>
+            )}
+          />
+          {!loafSupported && (
+            <p className="benchmark-note benchmark-warning">
+              This browser doesn't report Long Animation Frames, so frames have no script attribution.
             </p>
           )}
         </Panel.Section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quantile, summarizeRoute, summarizeRuns, warmupRunsFor, type LoadStepResult } from './summarizeRuns';
+import { summarizeRoute, summarizeRuns, warmupRunsFor, type LoadStepResult } from './summarizeRuns';
 
 function run(...times: number[]): LoadStepResult[] {
   return times.map((loadMs, index) => ({
@@ -9,6 +9,11 @@ function run(...times: number[]): LoadStepResult[] {
     loadMs,
     afterArrivalMs: loadMs / 10,
     frame: { map: { drawCalls: loadMs / 100, triangles: loadMs * 10, largestCall: loadMs }, overlay: null },
+    frames: {
+      stats: { count: 60, p50Ms: loadMs / 20, p95Ms: loadMs / 5, p99Ms: loadMs / 4, maxMs: loadMs / 2, slowShare: 0 },
+      worst: [],
+      loafSupported: true,
+    },
     tiles: {
       count: loadMs / 10,
       triangles: loadMs * 5,
@@ -18,17 +23,6 @@ function run(...times: number[]): LoadStepResult[] {
     },
   }));
 }
-
-describe('quantile', () => {
-  it('takes the middle value of an odd set', () => {
-    expect(quantile([5, 1, 3], 0.5)).toBe(3);
-  });
-
-  it('interpolates between the two middle values of an even set', () => {
-    expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
-    expect(quantile([1, 2, 3, 4], 0.25)).toBe(1.75);
-  });
-});
 
 describe('warmupRunsFor', () => {
   it('keeps a single run and drops the first of several', () => {
@@ -60,6 +54,9 @@ describe('summarizeRuns', () => {
       medianTileTriangles: 1000,
       medianTileRequests: 10,
       medianTileBytes: 20_000,
+      medianFrameP50Ms: 10,
+      medianFrameP95Ms: 40,
+      medianFps: 100,
       levels: [{ level: 14, tiles: 20 }],
     });
   });

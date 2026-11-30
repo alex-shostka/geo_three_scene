@@ -1,4 +1,6 @@
 import type { DrawCallCount, RecordedDrawCalls } from './countDrawCalls';
+import type { StepFrames } from './frameTimes';
+import { quantile } from './quantile';
 import type { StepTiles, TileLevelCount } from './tileStats';
 
 export interface FrameGeometry {
@@ -13,6 +15,7 @@ export interface LoadStepResult {
   loadMs: number;
   afterArrivalMs: number;
   frame: FrameGeometry;
+  frames: StepFrames;
   tiles: StepTiles;
 }
 
@@ -33,16 +36,14 @@ export interface StepSummary {
   medianTileTriangles: number;
   medianTileRequests: number;
   medianTileBytes: number;
+  medianFrameP50Ms: number;
+  medianFrameP95Ms: number;
+  medianFps: number;
   levels: TileLevelCount[];
 }
 
-export function quantile(values: number[], q: number): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const position = (sorted.length - 1) * q;
-  const lower = sorted[Math.floor(position)] ?? 0;
-  const upper = sorted[Math.ceil(position)] ?? lower;
-
-  return lower + (upper - lower) * (position - Math.floor(position));
+function framesPerSecond(frameMs: number): number {
+  return frameMs > 0 ? 1000 / frameMs : 0;
 }
 
 export function warmupRunsFor(runCount: number): number {
@@ -109,6 +110,18 @@ export function summarizeRuns(runs: LoadStepResult[][], warmupRuns: number): Ste
       ),
       medianTileBytes: quantile(
         steps.map((result) => result.tiles.bytes),
+        0.5,
+      ),
+      medianFrameP50Ms: quantile(
+        steps.map((result) => result.frames.stats.p50Ms),
+        0.5,
+      ),
+      medianFrameP95Ms: quantile(
+        steps.map((result) => result.frames.stats.p95Ms),
+        0.5,
+      ),
+      medianFps: quantile(
+        steps.map((result) => framesPerSecond(result.frames.stats.p50Ms)),
         0.5,
       ),
       levels: last.tiles.levels,

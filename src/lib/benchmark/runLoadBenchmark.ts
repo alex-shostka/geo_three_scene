@@ -6,6 +6,7 @@ import {
   BENCHMARK_DEVTOOLS_TRACK,
   MAP_LOADED_QUIET_MS,
   MAP_LOADED_TIMEOUT_MS,
+  REFRESH_RATE_SAMPLE_FRAMES,
   ROUTE_HEIGHT_RATIO,
   ROUTE_MIN_HEIGHT,
   ROUTE_PITCH_DEG,
@@ -14,6 +15,8 @@ import {
 } from './benchmarkConfig';
 import { buildCameraRoute, formatHeight, type CameraRoutePoint } from './cameraRoute';
 import { recordDrawCalls, type DrawCallCount } from './countDrawCalls';
+import { buildStepFrames } from './frameTimes';
+import { observeLongAnimationFrames, recordFrames, sampleRefreshRate } from './recordFrames';
 import type { FrameGeometry, LoadStepResult } from './summarizeRuns';
 import { countTilesByLevel, sumTileTraffic, type TileTraffic } from './tileStats';
 import { waitForQueueQuiet } from './waitForQueueQuiet';
@@ -22,6 +25,7 @@ export interface LoadBenchmarkOptions {
   runs: number;
   flightSeconds: number;
   signal: AbortSignal;
+  onRefreshRate: (hz: number | null) => void;
   onRunStart: (run: number) => void;
   onStep: (result: LoadStepResult) => void;
 }
@@ -154,6 +158,16 @@ function measureNextFrame(viewer: Viewer, signal: AbortSignal): Promise<Measured
   });
 }
 
+async function measureRefreshRate(viewer: Viewer, signal: AbortSignal): Promise<number | null> {
+  viewer.useDefaultRenderLoop = false;
+
+  try {
+    return await sampleRefreshRate(REFRESH_RATE_SAMPLE_FRAMES, signal);
+  } finally {
+    viewer.useDefaultRenderLoop = true;
+  }
+}
+
 function stopWhenTabHidden(signal: AbortSignal): { signal: AbortSignal; release: () => void } {
   const controller = new AbortController();
   const forwardAbort = () => controller.abort(signal.reason);
@@ -189,13 +203,25 @@ async function flyRoute(
   for (const [index, point] of CAMERA_ROUTE.entries()) {
     const step = index + 1;
     const label = formatHeight(point.height);
-    const { start, arrival, end, traffic } = await withTileTraffic(async () => {
-      const start = performance.now();
-      const arrival = await flyTo(viewer, point, flightSeconds, signal);
-      const end = await waitForMapLoaded(viewer, signal);
+    const { start, arrival, end, frames, traffic } = await withTileTraffic(async () => {
+      const longFrames = observeLongAnimationFrames();
+      const flight = recordFrames(viewer.scene);
 
-      return { start, arrival, end };
+      try {
+        const start = performance.now();
+        const arrival = await flyTo(viewer, point, flightSeconds, signal);
+
+        flight.stop();
+
+        const end = await waitForMapLoaded(viewer, signal);
+
+        return { start, arrival, end, frames: buildStepFrames(flight.frames, longFrames.stop()) };
+      } finally {
+        flight.stop();
+        longFrames.stop();
+      }
     });
+    const frameP95Ms = Math.round(frames.stats.p95Ms);
     const loadMs = Math.round(end - start);
     const afterArrivalMs = Math.round(end - arrival);
     const { frame, renderedTiles } = await measureNextFrame(viewer, signal);
@@ -214,24 +240,25 @@ async function flyRoute(
           dataType: 'track-entry',
           track: BENCHMARK_DEVTOOLS_TRACK,
           color: 'primary',
-          tooltipText: `Run ${run}, step ${step}, ${label}: ${loadMs} ms (${afterArrivalMs} ms after the camera stopped), ${frame.map.triangles} triangles in ${frame.map.drawCalls} draw calls, ${tiles.count} tiles, ${tiles.requests} tile requests`,
+          tooltipText: `Run ${run}, step ${step}, ${label}: ${loadMs} ms (${afterArrivalMs} ms after the camera stopped), ${frame.map.triangles} triangles in ${frame.map.drawCalls} draw calls, frame p95 ${frameP95Ms} ms during the flight, ${tiles.count} tiles, ${tiles.requests} tile requests`,
         },
       },
     });
 
-    onStep({ step, label, height: point.height, loadMs, afterArrivalMs, frame, tiles });
+    onStep({ step, label, height: point.height, loadMs, afterArrivalMs, frame, frames, tiles });
   }
 }
 
 export async function runLoadBenchmark(
   viewer: Viewer,
-  { runs, flightSeconds, signal, onRunStart, onStep }: LoadBenchmarkOptions,
+  { runs, flightSeconds, signal, onRefreshRate, onRunStart, onStep }: LoadBenchmarkOptions,
 ) {
   const guard = stopWhenTabHidden(signal);
 
   try {
     guard.signal.throwIfAborted();
     await waitForMapLoaded(viewer, guard.signal);
+    onRefreshRate(await measureRefreshRate(viewer, guard.signal));
 
     for (let run = 1; run <= runs; run++) {
       onRunStart(run);
