@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BENCHMARK_STATUS } from '../constants';
 import type { LoadStepResult } from '../lib/benchmark/summarizeRuns';
 import {
+  benchmarkIdleMeasured,
   benchmarkRunStarted,
   benchmarkStepFinished,
   initialLoadMeasured,
@@ -12,6 +13,8 @@ import {
   selectBenchmarkRuns,
   selectBenchmarkStatus,
   selectFinishedStepsCount,
+  selectIdleRuns,
+  selectIdleSummary,
   selectInitialLoad,
   selectLastOverlay,
   selectLoafSupported,
@@ -19,6 +22,7 @@ import {
   selectRouteSummary,
   selectStepSummaries,
   selectWorstFrames,
+  type RunConditions,
 } from './benchmarkSlice';
 import { makeStore } from './index';
 
@@ -36,7 +40,7 @@ const step = {
   },
   tiles: { count: 40, triangles: 22_800, requests: 25, bytes: 310_000, levels: [{ level: 10, tiles: 40 }] },
 };
-const conditions = {
+const conditions: RunConditions = {
   width: 1600,
   height: 864,
   devicePixelRatio: 2,
@@ -44,6 +48,7 @@ const conditions = {
   maximumScreenSpaceError: 2,
   overlay: true,
   glbTiles: false,
+  renderMode: 'demand',
   runs: 1,
 };
 
@@ -232,5 +237,20 @@ describe('benchmark', () => {
     store.dispatch(benchmarkStepFinished({ ...step, frames: { ...step.frames, loafSupported: false } }));
 
     expect(selectLoafSupported(store.getState())).toBe(false);
+  });
+
+  it('keeps the idle frame rates per run and summarizes the measured ones', () => {
+    const store = storeWithWarmupAndMeasuredRun(step, step);
+
+    store.dispatch(benchmarkIdleMeasured({ seconds: 5, mapFps: 60, overlayFps: 60 }));
+    store.dispatch(benchmarkIdleMeasured({ seconds: 5, mapFps: 0.4, overlayFps: 0 }));
+
+    expect(selectIdleRuns(store.getState())).toHaveLength(2);
+    expect(selectIdleSummary(store.getState())).toEqual({ medianMapFps: 0.4, medianOverlayFps: 0 });
+
+    store.dispatch(started);
+
+    expect(selectIdleRuns(store.getState())).toEqual([]);
+    expect(selectIdleSummary(store.getState())).toBeNull();
   });
 });

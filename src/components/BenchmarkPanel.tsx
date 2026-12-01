@@ -11,6 +11,7 @@ import {
   readFlightSeconds,
   readMaximumScreenSpaceError,
   readOverlayEnabled,
+  readRenderMode,
   SLOW_FRAME_MS,
 } from '../lib/benchmark/benchmarkConfig';
 import type { ScriptAttribution } from '../lib/benchmark/frameTimes';
@@ -26,6 +27,8 @@ import {
   selectBenchmarkRuns,
   selectBenchmarkStatus,
   selectFinishedStepsCount,
+  selectIdleRuns,
+  selectIdleSummary,
   selectInitialLoad,
   selectLastOverlay,
   selectLoafSupported,
@@ -35,8 +38,9 @@ import {
   selectWorstFrames,
   type RunConditions,
 } from '../store/benchmarkSlice';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector, useAppStore } from '../store/hooks';
 import { selectGlbTiles } from '../store/settingsSlice';
+import { BenchmarkIdleSection } from './BenchmarkIdleSection';
 import { Panel } from './ui/Panel';
 import { StatsTable } from './ui/StatsTable';
 import { usePanel } from './usePanel';
@@ -96,6 +100,7 @@ function currentConditions(runs: number, glbTiles: boolean): RunConditions {
     maximumScreenSpaceError: readMaximumScreenSpaceError(window.location.search),
     overlay: readOverlayEnabled(window.location.search),
     glbTiles,
+    renderMode: readRenderMode(window.location.search),
     runs,
   };
 }
@@ -121,6 +126,7 @@ export function BenchmarkPanel() {
   const refreshRateHz = useAppSelector(selectRefreshRate);
   const worstFrames = useAppSelector(selectWorstFrames);
   const loafSupported = useAppSelector(selectLoafSupported);
+  const store = useAppStore();
   const lcp = useWebVitals().LCP;
   const viewer = useViewer();
   const dispatch = useAppDispatch();
@@ -184,6 +190,8 @@ export function BenchmarkPanel() {
       route,
       steps: summaries,
       worstFrames,
+      idleSummary: selectIdleSummary(store.getState()),
+      idle: selectIdleRuns(store.getState()),
       runs,
     });
   };
@@ -228,6 +236,7 @@ export function BenchmarkPanel() {
             {conditions.flightSeconds} s · SSE {conditions.maximumScreenSpaceError}
             {!conditions.overlay && ' · overlay off'}
             {conditions.glbTiles && ' · GLB on'}
+            {conditions.renderMode === 'always' && ' · render always'}
             {refreshRateHz !== null && ` · ${refreshRateHz} Hz`}
           </span>
         </div>
@@ -358,6 +367,8 @@ export function BenchmarkPanel() {
             </p>
           )}
         </Panel.Section>
+
+        <BenchmarkIdleSection running={running} warmupRuns={warmupRuns} />
 
         <Panel.Section title="Map frame">
           <p className="benchmark-note benchmark-route-note">
