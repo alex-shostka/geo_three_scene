@@ -28,13 +28,16 @@ export function readMaximumScreenSpaceError(search: string): number {
   return value > 0 ? value : DEFAULT_MAXIMUM_SCREEN_SPACE_ERROR;
 }
 
-export const BENCHMARK_SCHEMA_VERSION = 2;
+export const BENCHMARK_SCHEMA_VERSION = 3;
 
 export const SLOW_FRAME_MS = 50;
 export const WORST_FRAMES_PER_STEP = 5;
 export const WORST_FRAMES_SHOWN = 5;
 export const SCRIPTS_PER_FRAME = 3;
 export const REFRESH_RATE_SAMPLE_FRAMES = 60;
+export const IDLE_SECONDS = 5;
+
+export type RenderMode = 'demand' | 'always';
 
 export function readOverlayEnabled(search: string): boolean {
   return new URLSearchParams(search).get('overlay') !== 'off';
@@ -42,4 +45,8 @@ export function readOverlayEnabled(search: string): boolean {
 
 export function readGlbTiles(search: string): boolean {
   return new URLSearchParams(search).get('glb') === 'on';
+}
+
+export function readRenderMode(search: string): RenderMode {
+  return new URLSearchParams(search).get('render') === 'always' ? 'always' : 'demand';
 }

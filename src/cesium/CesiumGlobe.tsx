@@ -14,7 +14,7 @@ import {
 } from 'cesium';
 import { useEffect, useRef } from 'react';
 import { ACTIVE_TILE, ACTIVE_TILES_SETTLE_MS, ERROR_TILE } from '../constants';
-import { readMaximumScreenSpaceError } from '../lib/benchmark/benchmarkConfig';
+import { readMaximumScreenSpaceError, readRenderMode } from '../lib/benchmark/benchmarkConfig';
 import { containsPoint } from '../lib/containsPoint';
 import { formatMetadataValue } from '../lib/formatMetadataValue';
 import { formatTileError } from '../lib/formatTileError';
@@ -34,6 +34,7 @@ import { useGlbTiles, type GlbEntry } from './useGlbTiles';
 import { setViewer } from './viewerStore';
 
 const NO_GLB_MESSAGE = 'No GLB loaded for this point';
+const RENDER_ON_DEMAND = readRenderMode(window.location.search) === 'demand';
 
 export function CesiumGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,6 +71,8 @@ export function CesiumGlobe() {
       selectionIndicator: false,
       creditContainer: document.createElement('div'),
       baseLayer: new ImageryLayer(localTiles),
+      requestRenderMode: RENDER_ON_DEMAND,
+      maximumRenderTimeChange: Infinity,
     });
 
     viewer.scene.globe.maximumScreenSpaceError = readMaximumScreenSpaceError(window.location.search);
@@ -87,6 +90,7 @@ export function CesiumGlobe() {
         if (glbHoverOutline.show) {
           glbHoverOutline.show = false;
           lastHoveredCesiumTileKey = null;
+          viewer.scene.requestRender();
         }
 
         return;
@@ -95,8 +99,11 @@ export function CesiumGlobe() {
       const hit = pickRenderedTile(viewer, event.offsetX, event.offsetY);
 
       if (!hit) {
-        glbHoverOutline.show = false;
-        lastHoveredCesiumTileKey = null;
+        if (glbHoverOutline.show) {
+          glbHoverOutline.show = false;
+          lastHoveredCesiumTileKey = null;
+          viewer.scene.requestRender();
+        }
 
         return;
       }
@@ -126,10 +133,12 @@ export function CesiumGlobe() {
         ]),
       );
       glbHoverOutline.show = true;
+      viewer.scene.requestRender();
     };
     const handleGlbHoverLeave = () => {
       glbHoverOutline.show = false;
       lastHoveredCesiumTileKey = null;
+      viewer.scene.requestRender();
     };
     const handleClick = (event: MouseEvent) => {
       if (!selectGlbMetadata(store.getState())) {
@@ -321,6 +330,8 @@ export function CesiumGlobe() {
     } else if (tileGridLayerRef.current) {
       tileGridLayerRef.current.show = false;
     }
+
+    viewer.scene.requestRender();
   }, [tileGridOnGlobe]);
 
   useEffect(() => {
@@ -354,9 +365,12 @@ export function CesiumGlobe() {
       },
     });
 
+    viewer.scene.requestRender();
+
     return () => {
       if (!viewer.isDestroyed()) {
         viewer.entities.remove(hoverEntity);
+        viewer.scene.requestRender();
       }
     };
   }, [hoveredRecord]);

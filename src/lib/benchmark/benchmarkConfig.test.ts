@@ -6,6 +6,7 @@ import {
   readGlbTiles,
   readMaximumScreenSpaceError,
   readOverlayEnabled,
+  readRenderMode,
 } from './benchmarkConfig';
 
 describe('readFlightSeconds', () => {
@@ -47,5 +48,16 @@ describe('readGlbTiles', () => {
     ['?bench&glb=off', false],
   ])('reads %s as %s', (search, enabled) => {
     expect(readGlbTiles(search)).toBe(enabled);
+  });
+});
+
+describe('readRenderMode', () => {
+  it.each([
+    ['?bench', 'demand'],
+    ['?bench&render=always', 'always'],
+    ['?bench&render=demand', 'demand'],
+    ['?bench&render=fast', 'demand'],
+  ])('reads %s as %s', (search, mode) => {
+    expect(readRenderMode(search)).toBe(mode);
   });
 });
