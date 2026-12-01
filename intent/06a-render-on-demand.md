@@ -2,6 +2,7 @@
 
 Post: `plans/posts/06a-render-on-demand.md`
 Branch: `post/06a-render-on-demand`
+Status: implemented and measured on the Vercel preview on 01.12.2026 (PR #3). Deviations are noted under the items below.
 
 ## Problem
 
@@ -13,13 +14,16 @@ By default both canvases draw only when something on them changes, and the pictu
 
 ## Done when
 
-- [ ] After a Start run, the Benchmark panel shows an idle step: frames per second for the Cesium canvas and for the Three.js overlay over a fixed period with a still camera and a settled tile queue. The same values are in the exported JSON.
-- [ ] With the default settings, both idle frame rates are close to zero. With `?render=always` they are close to the refresh rate. The run conditions show which mode was used.
-- [ ] Every place where the app changes a scene behind the library's back updates the screen without any extra camera movement. Each one is listed in the PR with the manual browser check that proves it. Candidates: the tile grid layer toggle, the hover entity on the globe, `CameraRig` refocusing on new tiles, tile meshes added and removed, overlay drag and resize, `OrbitControls` damping.
-- [ ] A Start run completes in both modes. Frame time p50 and p95 on the route stay within run-to-run noise between the modes.
-- [ ] The benchmark is run on the Vercel preview of the PR with `?bench` and with `?bench&render=always`, on the author's MacBook Pro 2020, on battery, in Chrome. Recorded for each mode: idle frames per second for both canvases, tab CPU and GPU from Chrome's task manager over 30 s of idle, and route frame time p50/p95. The numbers, the Chrome version and the window size go into the post draft.
-- [ ] Unit tests cover the idle frame rate calculation and the reading of `?render=always`.
-- [ ] `npm run lint`, `npx vitest run` and `npm run build` pass, and the `gates` CI check is green on the PR. The benchmark code stays in the lazily loaded chunk.
+- [x] After a Start run, the Benchmark panel shows an idle step: frames per second for the Cesium canvas and for the Three.js overlay over a fixed period with a still camera and a settled tile queue. The same values are in the exported JSON.
+- [x] With the default settings, both idle frame rates are close to zero. With `?render=always` they are close to the refresh rate. The run conditions show which mode was used.
+  - Measured: 0.0 / 0.0 by default. With `?render=always` 39.5 fps on a 60 Hz screen: the tab is limited by the GPU, not by the screen.
+- [x] Every place where the app changes a scene behind the library's back updates the screen without any extra camera movement. Each one is listed in the PR with the manual browser check that proves it. Candidates: the tile grid layer toggle, the hover entity on the globe, `CameraRig` refocusing on new tiles, tile meshes added and removed, overlay drag and resize, `OrbitControls` damping.
+- [x] A Start run completes in both modes. Frame time p50 and p95 on the route stay within run-to-run noise between the modes.
+  - Measured A/B/A: p50/p95 24.6/48.7, 33.1/51.1 (always), 29.6/57.5 ms. Two runs of the same mode differed as much as the modes, so the difference is within noise, but the noise is large on this laptop.
+- [x] The benchmark is run on the Vercel preview of the PR with `?bench` and with `?bench&render=always`, on the author's MacBook Pro 2020, on battery, in Chrome. Recorded for each mode: idle frames per second for both canvases, tab CPU and GPU from Chrome's task manager over 30 s of idle, and route frame time p50/p95. The numbers, the Chrome version and the window size go into the post draft.
+  - Deviations: the laptop was on the charger during the benchmark runs; Chrome's task manager on macOS shows no per-tab GPU load, and the GPU process row was not recorded, so GPU is left out of the post. Tab CPU: 19.9% always, 9.4% on demand.
+- [x] Unit tests cover the idle frame rate calculation and the reading of `?render=always`.
+- [x] `npm run lint`, `npx vitest run` and `npm run build` pass, and the `gates` CI check is green on the PR. The benchmark code stays in the lazily loaded chunk.
 
 ## Affected areas
 
