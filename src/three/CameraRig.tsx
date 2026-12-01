@@ -15,6 +15,7 @@ export function CameraRig() {
   const store = useAppStore();
   const camera = useThree((state) => state.camera);
   const controlsState = useThree((state) => state.controls);
+  const invalidate = useThree((state) => state.invalidate);
   const controls = isOrbitControls(controlsState) ? controlsState : null;
 
   const userTouchedRef = useRef(false);
@@ -41,12 +42,13 @@ export function CameraRig() {
 
       controls.target.z = -maxLevel * LEVEL_DEPTH;
       controls.update();
+      invalidate();
     };
 
     controls.addEventListener('start', onStart);
 
     return () => controls.removeEventListener('start', onStart);
-  }, [controls, store]);
+  }, [controls, store, invalidate]);
 
   useLayoutEffect(() => {
     if (!focusBounds || !controls || !(camera instanceof THREE.PerspectiveCamera)) {
@@ -65,7 +67,8 @@ export function CameraRig() {
     controls.target.set(centerLon, centerLat, tileZ);
     camera.position.set(centerLon, centerLat, tileZ + dist);
     controls.update();
-  }, [focusBounds, camera, controls]);
+    invalidate();
+  }, [focusBounds, camera, controls, invalidate]);
 
   return null;
 }
