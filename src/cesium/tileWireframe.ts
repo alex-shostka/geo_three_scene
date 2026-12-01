@@ -1,6 +1,8 @@
 import { Cartesian2, Cartesian3, Color, LabelCollection, LabelStyle, Rectangle, type Viewer } from 'cesium';
 import { tileKey } from '../lib/tileKey';
 
+const LABEL_GLYPHS_SETTLE_MS = 500;
+
 interface RenderedTile {
   level: number;
   x: number;
@@ -66,12 +68,17 @@ export function showTileTriangleGrid(viewer: Viewer): () => void {
 
   viewer.scene.primitives.add(labels);
   let shownKeys = '';
+  let rebuiltAtMs = 0;
 
   const updateLabels = () => {
     const tiles = readRenderedTiles(viewer);
     const keys = tiles.map((tile) => tile.key).join(',');
 
     if (keys === shownKeys) {
+      if (performance.now() - rebuiltAtMs < LABEL_GLYPHS_SETTLE_MS) {
+        viewer.scene.requestRender();
+      }
+
       return;
     }
 
@@ -92,6 +99,8 @@ export function showTileTriangleGrid(viewer: Viewer): () => void {
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
       });
     });
+    rebuiltAtMs = performance.now();
+    viewer.scene.requestRender();
   };
 
   setWireframe(viewer, true);

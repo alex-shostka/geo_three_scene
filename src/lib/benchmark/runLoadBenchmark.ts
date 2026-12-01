@@ -4,6 +4,7 @@ import { readRenderedTiles, type TileTriangles } from '../../cesium/tileWirefram
 import { getOverlayRenderer } from '../../three/overlayRendererStore';
 import {
   BENCHMARK_DEVTOOLS_TRACK,
+  IDLE_SECONDS,
   MAP_LOADED_QUIET_MS,
   MAP_LOADED_TIMEOUT_MS,
   REFRESH_RATE_SAMPLE_FRAMES,
@@ -16,6 +17,7 @@ import {
 import { buildCameraRoute, formatHeight, type CameraRoutePoint } from './cameraRoute';
 import { recordDrawCalls, type DrawCallCount } from './countDrawCalls';
 import { buildStepFrames } from './frameTimes';
+import { toIdleFrames, type IdleFrames } from './idleFrames';
 import { observeLongAnimationFrames, recordFrames, sampleRefreshRate } from './recordFrames';
 import type { FrameGeometry, LoadStepResult } from './summarizeRuns';
 import { countTilesByLevel, sumTileTraffic, type TileTraffic } from './tileStats';
@@ -28,6 +30,7 @@ export interface LoadBenchmarkOptions {
   onRefreshRate: (hz: number | null) => void;
   onRunStart: (run: number) => void;
   onStep: (result: LoadStepResult) => void;
+  onIdle: (idle: IdleFrames) => void;
 }
 
 export class TabHiddenError extends Error {
@@ -91,6 +94,65 @@ function overlayDrawCalls(): DrawCallCount | null {
   }
 
   return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+}
+
+function overlayFrameCount(): number | null {
+  return getOverlayRenderer()?.info.render.frame ?? null;
+}
+
+function delay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function measureIdle(viewer: Viewer, run: number, signal: AbortSignal): Promise<IdleFrames> {
+  await waitForMapLoaded(viewer, signal);
+
+  let mapFrames = 0;
+  const overlayStart = overlayFrameCount();
+  const removePostRender = viewer.scene.postRender.addEventListener(() => {
+    mapFrames += 1;
+  });
+  const start = performance.now();
+
+  try {
+    await delay(IDLE_SECONDS * 1000, signal);
+  } finally {
+    removePostRender();
+  }
+
+  const end = performance.now();
+  const overlayEnd = overlayFrameCount();
+  const idle = toIdleFrames({
+    mapFrames,
+    overlayFrames: overlayStart === null || overlayEnd === null ? null : overlayEnd - overlayStart,
+    elapsedMs: end - start,
+  });
+
+  performance.measure(`Run ${run} · idle`, {
+    start,
+    end,
+    detail: {
+      devtools: {
+        dataType: 'track-entry',
+        track: BENCHMARK_DEVTOOLS_TRACK,
+        color: 'secondary',
+        tooltipText: `Run ${run}, camera still for ${idle.seconds} s: globe ${idle.mapFps} fps, overlay ${idle.overlayFps ?? '—'} fps`,
+      },
+    },
+  });
+
+  return idle;
 }
 
 interface MeasuredFrame {
@@ -251,7 +313,7 @@ async function flyRoute(
 
 export async function runLoadBenchmark(
   viewer: Viewer,
-  { runs, flightSeconds, signal, onRefreshRate, onRunStart, onStep }: LoadBenchmarkOptions,
+  { runs, flightSeconds, signal, onRefreshRate, onRunStart, onStep, onIdle }: LoadBenchmarkOptions,
 ) {
   const guard = stopWhenTabHidden(signal);
 
@@ -263,6 +325,7 @@ export async function runLoadBenchmark(
     for (let run = 1; run <= runs; run++) {
       onRunStart(run);
       await flyRoute(viewer, run, flightSeconds, guard.signal, onStep);
+      onIdle(await measureIdle(viewer, run, guard.signal));
     }
   } finally {
     guard.release();

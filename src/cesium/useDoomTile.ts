@@ -120,6 +120,7 @@ export function useDoomTile() {
           height: 0,
         },
       });
+      viewer.scene.requestRender();
 
       const emulators = await loadEmulators();
 
@@ -182,6 +183,7 @@ export function useDoomTile() {
         }
         sourceCtx.putImageData(new ImageData(rgba, source.width, source.height), 0, 0);
         outputCtx.drawImage(source, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+        viewer.scene.requestRender();
       });
       showStatus(DOOM_PHASE.RUNNING);
     };
@@ -218,6 +220,7 @@ export function useDoomTile() {
 
       if (entity) {
         viewer.entities.remove(entity);
+        viewer.scene.requestRender();
       }
 
       stream?.getTracks().forEach((t) => t.stop());
