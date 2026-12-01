@@ -24,6 +24,7 @@ A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` 
 - Keep high-frequency data out of React state: throttle like `useCameraPose` (100 ms) or wait for the queue to settle like `onQueueSettled`.
 - Closed panels stay mounted and are hidden with CSS and `inert`; don't unmount them, hooks like `useWebVitals` collect from page load.
 - GLB tiles are loaded for metadata only; never add them to the Three.js scene.
+- Both canvases render on demand. Code that changes a Cesium scene directly calls `viewer.scene.requestRender()`; code that changes Three.js objects outside React props calls `invalidate()`. Otherwise the screen shows a stale picture, and no test catches it.
 - React Context only inside compound UI components (`src/components/ui/*`, `Footer`); application data goes through Redux slices with selectors in the slice's `selectors` field.
 - `App.tsx` wraps the overlay and each panel in an `ErrorBoundary` with a `null` fallback, so a runtime crash there hides the element silently. Build and tests don't catch it; the `verify-in-browser` skill does.
 

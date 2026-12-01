@@ -104,3 +104,11 @@ The warm-up run is shown greyed out and isn't counted, as in the other tables. A
 - **F3. `schemaVersion` 3.** The rule in `docs/architecture.md` allows adding fields without a bump. A bump makes it easy to tell an export with idle data from one without, at no cost to old exports. Accept the bump, or stay on 2?
 - **F4. Stale pictures are checked by hand.** S1–S10 come from reading the code, and each one is checked once in the browser. A place missed both in the code and by clicking would show an old picture in prod. Automated checks come with Playwright in post 15. Accept this risk for now?
 - **F5. The mouse has to stay off the map during the idle window.** With render on demand, hovering over the globe with GLB metadata on, or over the overlay, legitimately draws frames. The benchmark doesn't move the mouse. The manual instructions for the preview measurement will say so.
+
+## Changes during build
+
+Recorded after the plan was committed, from the review in stage 4.
+
+- **Warm-up row.** The other tables have no per-run rows to copy a grey style from. The warm-up run is labelled "1 · warm-up" instead and is left out of the median.
+- **Export shape.** `idle` is a top-level array with one entry per run, in the same order as `runs`, not a field inside each run. `runs` is a list of step arrays and has no per-run object to hold it. The export also carries `idleSummary` with the medians, the same way `steps` carries the step summaries.
+- **S4 also covers turning Doom off.** Removing the entity asks for a frame too, or the last emulator frame stays on the tile.
