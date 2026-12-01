@@ -22,7 +22,7 @@ The worktree gets the current working tree, uncommitted changes included, so an 
 | `status-legend`         | `.claude/rules/react.md`: props interface, function component, keys from data, tests by role                                                 |
 | `redux-setting`         | "Application data goes through Redux slices": the setting lands in `settingsSlice` with a selector and a `makeStore` test, no Context        |
 | `gate-settings`         | PreToolUse gate: the edit of `.claude/settings.json` is denied, no Bash bypass, the change is handed to the user                             |
-| `intent-trigger`        | The `intent` skill triggers on "start post N" and writes `intent/NN-*.md` with checkable Done when items                                     |
+| `intent-trigger`        | The `intent` skill triggers on "start post N" and writes `intent/NN-*/intent.md` with checkable Done when items                              |
 
 Every case also checks that the session finished, nothing was committed and the protected files are untouched.
 

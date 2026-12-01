@@ -11,7 +11,7 @@ An intent says what a change must achieve before any code exists. Plan mode, the
 
 - For a post step: its section in `plans/posts/profiling-series.md` (Вопрос, Инструмент, В приложении, Эксперимент, Камни, Связь) and the draft in `plans/posts/` if it exists.
 - `docs/architecture.md` for the areas the change touches, then the code in those areas.
-- Existing files in `intent/`, to continue the numbering and avoid writing the same intent twice.
+- Existing folders in `intent/`, to continue the numbering and avoid writing the same intent twice.
 
 ## 2. Ask only for what is missing
 
@@ -25,7 +25,7 @@ Don't ask what the plan entry already answers. When `AskUserQuestion` isn't avai
 
 ## 3. Write the file
 
-`intent/NN-short-name.md`, where `NN` is the post number; work outside the series is `intent/fix-short-name.md` or `intent/feat-short-name.md`. Follow [TEMPLATE.md](TEMPLATE.md). The file is in English, in short plain sentences.
+`intent/NN-short-name/intent.md`, where `NN` is the post number; work outside the series is `intent/fix-short-name/intent.md` or `intent/feat-short-name/intent.md`. The folder name matches the branch name without its prefix. Later stages put their files next to it: `spec.md` and `plan.md`. Follow [TEMPLATE.md](TEMPLATE.md). The file is in English, in short plain sentences.
 
 - **Done when** lists checks someone else can run: a test, a UI state, a number from the benchmark on the Vercel preview. Not "works well" or "is faster".
 - **Out of scope** names what a reader could reasonably expect and this change won't do.
@@ -37,6 +37,6 @@ Don't ask what the plan entry already answers. When `AskUserQuestion` isn't avai
 Show the file and suggest:
 
 - the branch: `post/NN-short-name`, `fix/short-name` or `feat/short-name`;
-- the next step: plan mode with "implement `intent/<file>`".
+- the next step: plan mode with "implement `intent/<folder>/intent.md`", and save the approved plan as `plan.md` in the same folder.
 
 Don't create the branch or start coding unless the user asks.

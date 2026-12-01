@@ -1,10 +1,10 @@
-# Plan: implement `intent/06a-render-on-demand.md` (spec: `intent/06a-render-on-demand.spec.md`)
+# Plan: implement `intent/06a-render-on-demand/intent.md` (spec: `intent/06a-render-on-demand/spec.md`)
 
 ## Context
 
 Post 6a (02.12) shows that the map draws ~60 frames a second while nothing moves. The intent and the accepted spec (R1–R10, scene changes S1–S10, flags F1–F5 accepted) ask for render on demand in both canvases, `?render=always` to compare on the same build, and an idle step in the benchmark (panel + JSON, `schemaVersion` 3). Branch `post/06a-render-on-demand`, PR #3, preview `https://geo-three-scene-git-post-06a-render-on-demand-ash-burda.vercel.app`.
 
-Step 0 after approval: copy this plan to `intent/06a-render-on-demand.plan.md` and commit it (`add plan for render on demand`).
+Step 0 after approval: copy this plan to `intent/06a-render-on-demand/plan.md` and commit it (`add plan for render on demand`).
 
 ## Commits (each one keeps the gates green)
 
