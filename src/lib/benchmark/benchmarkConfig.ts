@@ -28,7 +28,7 @@ export function readMaximumScreenSpaceError(search: string): number {
   return value > 0 ? value : DEFAULT_MAXIMUM_SCREEN_SPACE_ERROR;
 }
 
-export const BENCHMARK_SCHEMA_VERSION = 3;
+export const BENCHMARK_SCHEMA_VERSION = 4;
 
 export const SLOW_FRAME_MS = 50;
 export const WORST_FRAMES_PER_STEP = 5;
@@ -49,4 +49,29 @@ export function readGlbTiles(search: string): boolean {
 
 export function readRenderMode(search: string): RenderMode {
   return new URLSearchParams(search).get('render') === 'always' ? 'always' : 'demand';
+}
+
+export const DEFAULT_RENDER_SCALE = 1;
+export const MIN_RENDER_SCALE = 0.25;
+export const MAX_RENDER_SCALE = 4;
+
+export const P50_MIN_FRAMES = 5;
+export const P95_MIN_FRAMES = 20;
+
+export const CALIBRATION_MIN_HEAVY_MS = 0.5;
+export const CALIBRATION_MIN_RATIO = 5;
+
+export function readRenderScale(search: string): number {
+  const raw = new URLSearchParams(search).get('scale');
+  const value = raw === null || raw.trim() === '' ? Number.NaN : Number(raw);
+
+  if (!Number.isFinite(value) || value < MIN_RENDER_SCALE || value > MAX_RENDER_SCALE) {
+    return DEFAULT_RENDER_SCALE;
+  }
+
+  return value;
+}
+
+export function readGpuTimerEnabled(search: string): boolean {
+  return new URLSearchParams(search).get('gputimer') !== 'off';
 }
