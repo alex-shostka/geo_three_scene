@@ -132,6 +132,27 @@ describe('summarizeRunsRender', () => {
     expect(summary?.overlay.cpu.p50.samples).toBe(9);
   });
 
+  it('reports the per-run sample count for a globe value that is missing in every run', () => {
+    const run: StepRender = {
+      gpuTimer: 'reliable',
+      globe: summarizeGlobe(
+        [
+          ...globeFrames(10, { durationMs: 30, cpu: 8, gpu: 12 }),
+          ...globeFrames(20, { durationMs: 30, cpu: 8, gpu: null }),
+        ],
+        'reliable',
+      ),
+      overlay: summarizeCanvas([], 'reliable'),
+      overlayFrames: [],
+    };
+
+    expect(summarizeRunsRender([run, run, run])?.globe.gpu.p95).toEqual({
+      ms: null,
+      reason: 'too-few-frames',
+      samples: 10,
+    });
+  });
+
   it('keeps overlay off when the overlay was never mounted', () => {
     expect(summarizeRunsRender([step(10, null)])?.overlay.cpu.p50.reason).toBe('overlay-off');
   });

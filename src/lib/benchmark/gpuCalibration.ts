@@ -93,10 +93,6 @@ function nextFrame(signal: AbortSignal): Promise<void> {
 
 export async function calibrateGpuTimer(signal: AbortSignal): Promise<GpuCalibration> {
   const canvas = document.createElement('canvas');
-
-  canvas.width = CANVAS_SIZE;
-  canvas.height = CANVAS_SIZE;
-
   const gl = canvas.getContext('webgl2');
   const timer = gl ? createGpuTimer(gl) : null;
   const iterations = gl ? buildProgram(gl) : null;
@@ -111,6 +107,10 @@ export async function calibrateGpuTimer(signal: AbortSignal): Promise<GpuCalibra
   const results: GpuResult[] = [];
   const expected = REPEATS * 2;
   const deadline = performance.now() + RESULT_TIMEOUT_MS;
+
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
+  gl.viewport(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
   try {
     for (let repeat = 0; repeat < REPEATS; repeat++) {

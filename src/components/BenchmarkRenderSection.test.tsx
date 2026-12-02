@@ -11,22 +11,10 @@ import {
 import type { LoadStepResult } from '../lib/benchmark/summarizeRuns';
 import { benchmarkRunStarted, benchmarkStepFinished, runBenchmark, type RunConditions } from '../store/benchmarkSlice';
 import { makeStore } from '../store/index';
+import { TEST_RUN_CONDITIONS } from '../test/fixtures';
 import { BenchmarkRenderSection } from './BenchmarkRenderSection';
 
-const conditions: RunConditions = {
-  width: 1600,
-  height: 864,
-  devicePixelRatio: 2,
-  flightSeconds: 3,
-  maximumScreenSpaceError: 2,
-  overlay: true,
-  glbTiles: false,
-  renderMode: 'demand',
-  renderScale: 1,
-  globeBuffer: { width: 1600, height: 864 },
-  gpuTimerEnabled: true,
-  runs: 1,
-};
+const conditions: RunConditions = TEST_RUN_CONDITIONS;
 
 function repeat<T>(count: number, item: T): T[] {
   return Array.from({ length: count }, () => item);

@@ -1,4 +1,5 @@
-import type { Percentiles } from '../lib/benchmark/renderTimes';
+import type { ReactNode } from 'react';
+import type { Percentiles, RenderSummary } from '../lib/benchmark/renderTimes';
 import type { StepSummary } from '../lib/benchmark/summarizeRuns';
 import { selectStepSummaries } from '../store/benchmarkSlice';
 import { useAppSelector } from '../store/hooks';
@@ -24,7 +25,34 @@ function PercentilesCell({ value, upperBound = false }: PercentilesCellProps) {
   );
 }
 
-function hasRender(summary: StepSummary): summary is StepSummary & { render: NonNullable<StepSummary['render']> } {
+type StepWithRender = StepSummary & { render: RenderSummary };
+
+interface StepRenderTableProps {
+  columns: string[];
+  rows: StepWithRender[];
+  emptyText: string;
+  renderCells: (render: RenderSummary) => ReactNode;
+}
+
+function StepRenderTable({ columns, rows, emptyText, renderCells }: StepRenderTableProps) {
+  return (
+    <StatsTable
+      columns={['#', 'Height', ...columns]}
+      rows={rows}
+      getRowKey={(summary) => summary.step}
+      emptyText={emptyText}
+      renderRow={({ step, label, render }) => (
+        <StatsTable.Row>
+          <td>{step}</td>
+          <td>{label}</td>
+          {renderCells(render)}
+        </StatsTable.Row>
+      )}
+    />
+  );
+}
+
+function hasRender(summary: StepSummary): summary is StepWithRender {
   return summary.render !== null;
 }
 
@@ -40,34 +68,28 @@ export function BenchmarkRenderSection({ running }: BenchmarkRenderSectionProps)
         time grows with ?scale=2 while CPU time stays flat, the globe is GPU-bound. Outside render is the rest of the
         frame.
       </p>
-      <StatsTable
-        columns={['#', 'Height', 'Globe CPU', 'Globe GPU', 'Outside render']}
+      <StepRenderTable
+        columns={['Globe CPU', 'Globe GPU', 'Outside render']}
         rows={summaries}
-        getRowKey={(summary) => summary.step}
         emptyText={emptyText}
-        renderRow={({ step, label, render }) => (
-          <StatsTable.Row>
-            <td>{step}</td>
-            <td>{label}</td>
-            <PercentilesCell value={render.globe.cpu} />
-            <PercentilesCell value={render.globe.gpu} />
-            <PercentilesCell value={render.globe.outside} upperBound={render.globe.outside.basis === 'cpu-only'} />
-          </StatsTable.Row>
+        renderCells={({ globe }) => (
+          <>
+            <PercentilesCell value={globe.cpu} />
+            <PercentilesCell value={globe.gpu} />
+            <PercentilesCell value={globe.outside} upperBound={globe.outside.basis === 'cpu-only'} />
+          </>
         )}
       />
-      <StatsTable
-        columns={['#', 'Height', 'Overlay frames', 'Overlay CPU', 'Overlay GPU']}
+      <StepRenderTable
+        columns={['Overlay frames', 'Overlay CPU', 'Overlay GPU']}
         rows={summaries}
-        getRowKey={(summary) => summary.step}
         emptyText={emptyText}
-        renderRow={({ step, label, render }) => (
-          <StatsTable.Row>
-            <td>{step}</td>
-            <td>{label}</td>
-            <td>{Math.round(render.overlay.frames)}</td>
-            <PercentilesCell value={render.overlay.cpu} />
-            <PercentilesCell value={render.overlay.gpu} />
-          </StatsTable.Row>
+        renderCells={({ overlay }) => (
+          <>
+            <td>{Math.round(overlay.frames)}</td>
+            <PercentilesCell value={overlay.cpu} />
+            <PercentilesCell value={overlay.gpu} />
+          </>
         )}
       />
     </Panel.Section>

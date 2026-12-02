@@ -3,6 +3,7 @@ import { BENCHMARK_STATUS } from '../constants';
 import type { GpuCalibration } from '../lib/benchmark/gpuCalibration';
 import { summarizeCanvas, summarizeGlobe, summarizeRunsRender } from '../lib/benchmark/renderTimes';
 import type { LoadStepResult } from '../lib/benchmark/summarizeRuns';
+import { TEST_RUN_CONDITIONS } from '../test/fixtures';
 import {
   benchmarkIdleMeasured,
   benchmarkRunStarted,
@@ -50,20 +51,7 @@ const step: LoadStepResult = {
     overlayFrames: [],
   },
 };
-const conditions: RunConditions = {
-  width: 1600,
-  height: 864,
-  devicePixelRatio: 2,
-  flightSeconds: 3,
-  maximumScreenSpaceError: 2,
-  overlay: true,
-  glbTiles: false,
-  renderMode: 'demand',
-  renderScale: 1,
-  globeBuffer: { width: 1600, height: 864 },
-  gpuTimerEnabled: true,
-  runs: 1,
-};
+const conditions: RunConditions = TEST_RUN_CONDITIONS;
 
 function storeWithWarmupAndMeasuredRun(warmupStep: LoadStepResult, measuredStep: LoadStepResult) {
   const store = makeStore();

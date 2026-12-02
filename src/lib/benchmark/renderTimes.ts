@@ -121,7 +121,10 @@ export function summarizeGlobe(frames: GlobeRenderFrame[], gpuState: GpuTimerSta
 
 function medianValue(values: MeasuredValue[]): MeasuredValue {
   const present = values.flatMap((value) => (value.ms === null ? [] : [value.ms]));
-  const samples = values.reduce((total, value) => total + value.samples, 0);
+  const samples = quantile(
+    values.map((value) => value.samples),
+    0.5,
+  );
 
   if (present.length === 0) {
     return { ms: null, reason: values[0]?.reason ?? 'no-frames', samples };

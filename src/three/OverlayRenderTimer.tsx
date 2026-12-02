@@ -1,7 +1,15 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type RootState } from '@react-three/fiber';
 import { getOverlayFrameRecorder } from './overlayFrameRecorderStore';
 
 const TAKES_OVER_RENDER = 1;
+
+function timeRender(state: RootState): number {
+  const startMs = performance.now();
+
+  state.gl.render(state.scene, state.camera);
+
+  return performance.now() - startMs;
+}
 
 export function OverlayRenderTimer() {
   useFrame((state) => {
@@ -14,11 +22,7 @@ export function OverlayRenderTimer() {
     }
 
     recorder.begin();
-
-    const startMs = performance.now();
-
-    state.gl.render(state.scene, state.camera);
-    recorder.end(performance.now() - startMs);
+    recorder.end(timeRender(state));
   }, TAKES_OVER_RENDER);
 
   return null;
