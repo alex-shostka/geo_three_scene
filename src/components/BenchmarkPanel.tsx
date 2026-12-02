@@ -29,6 +29,7 @@ import {
   selectBenchmarkRuns,
   selectBenchmarkStatus,
   selectFinishedStepsCount,
+  selectGpuCalibration,
   selectIdleRuns,
   selectIdleSummary,
   selectInitialLoad,
@@ -43,6 +44,7 @@ import {
 import { useAppDispatch, useAppSelector, useAppStore } from '../store/hooks';
 import { selectGlbTiles } from '../store/settingsSlice';
 import { BenchmarkIdleSection } from './BenchmarkIdleSection';
+import { BenchmarkRenderSection } from './BenchmarkRenderSection';
 import { Panel } from './ui/Panel';
 import { StatsTable } from './ui/StatsTable';
 import { usePanel } from './usePanel';
@@ -129,6 +131,7 @@ export function BenchmarkPanel() {
   const initialLoad = useAppSelector(selectInitialLoad);
   const glbTiles = useAppSelector(selectGlbTiles);
   const refreshRateHz = useAppSelector(selectRefreshRate);
+  const gpuCalibration = useAppSelector(selectGpuCalibration);
   const worstFrames = useAppSelector(selectWorstFrames);
   const loafSupported = useAppSelector(selectLoafSupported);
   const store = useAppStore();
@@ -191,6 +194,7 @@ export function BenchmarkPanel() {
       userAgent: navigator.userAgent,
       conditions,
       refreshRateHz,
+      gpuCalibration,
       warmupRuns,
       route,
       steps: summaries,
@@ -242,6 +246,8 @@ export function BenchmarkPanel() {
             {!conditions.overlay && ' · overlay off'}
             {conditions.glbTiles && ' · GLB on'}
             {conditions.renderMode === 'always' && ' · render always'}
+            {conditions.renderScale !== 1 && ` · scale ${conditions.renderScale}`}
+            {gpuCalibration && gpuCalibration.state !== 'reliable' && ` · GPU timer ${gpuCalibration.state}`}
             {refreshRateHz !== null && ` · ${refreshRateHz} Hz`}
           </span>
         </div>
@@ -372,6 +378,8 @@ export function BenchmarkPanel() {
             </p>
           )}
         </Panel.Section>
+
+        <BenchmarkRenderSection running={running} />
 
         <BenchmarkIdleSection running={running} warmupRuns={warmupRuns} />
 
