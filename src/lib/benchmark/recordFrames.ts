@@ -1,31 +1,103 @@
-import type { Scene } from 'cesium';
 import { estimateRefreshRate, type LongFrame, type RecordedFrame } from './frameTimes';
+import type { GpuTimer } from './gpuTimer';
 
 const LONG_ANIMATION_FRAME = 'long-animation-frame';
 
+export interface RenderedFrame extends RecordedFrame {
+  cpuMs: number;
+  gpuMs: number | null;
+}
+
+interface SceneEvent {
+  addEventListener: (listener: () => void) => () => void;
+}
+
+export interface RenderEvents {
+  preUpdate: SceneEvent;
+  preRender: SceneEvent;
+  postRender: SceneEvent;
+}
+
 export interface FrameRecording {
-  frames: RecordedFrame[];
+  frames: RenderedFrame[];
   stop: () => void;
+  release: () => void;
 }
 
 export interface LongFrameObserver {
   stop: () => LongFrame[] | null;
 }
 
-export function recordFrames(scene: Scene): FrameRecording {
-  const frames: RecordedFrame[] = [];
+export function recordFrames(scene: RenderEvents, gpuTimer: GpuTimer | null = null): FrameRecording {
+  const frames: RenderedFrame[] = [];
+  const framesById = new Map<number, RenderedFrame>();
   let previousMs: number | null = null;
-  const removeListener = scene.postRender.addEventListener(() => {
+  let renderStartMs: number | null = null;
+  let frameId = 0;
+  let recording = true;
+  let released = false;
+
+  const applyGpuResults = () => {
+    for (const { frameId: id, gpuMs } of gpuTimer?.poll() ?? []) {
+      const frame = framesById.get(id);
+
+      if (frame) {
+        frame.gpuMs = gpuMs;
+      }
+    }
+  };
+  const removePreUpdate = scene.preUpdate.addEventListener(applyGpuResults);
+  const removePreRender = scene.preRender.addEventListener(() => {
+    frameId += 1;
+    renderStartMs = performance.now();
+    gpuTimer?.begin(frameId);
+  });
+  const removePostRender = scene.postRender.addEventListener(() => {
     const nowMs = performance.now();
 
-    if (previousMs !== null) {
-      frames.push({ endMs: nowMs, durationMs: nowMs - previousMs });
+    gpuTimer?.end();
+
+    if (previousMs !== null && renderStartMs !== null) {
+      const frame: RenderedFrame = {
+        endMs: nowMs,
+        durationMs: nowMs - previousMs,
+        cpuMs: nowMs - renderStartMs,
+        gpuMs: null,
+      };
+
+      frames.push(frame);
+      framesById.set(frameId, frame);
     }
 
     previousMs = nowMs;
+    renderStartMs = null;
   });
+  const stop = () => {
+    if (!recording) {
+      return;
+    }
 
-  return { frames, stop: removeListener };
+    recording = false;
+    removePreRender();
+    removePostRender();
+    gpuTimer?.end();
+  };
+
+  return {
+    frames,
+    stop,
+    release: () => {
+      if (released) {
+        return;
+      }
+
+      released = true;
+      stop();
+      applyGpuResults();
+      removePreUpdate();
+      gpuTimer?.dispose();
+    },
+  };
 }
 
 function isLongFrame(entry: PerformanceEntry): entry is PerformanceEntry & LongFrame {
