@@ -17,8 +17,12 @@ import {
 import { buildCameraRoute, formatHeight, type CameraRoutePoint } from './cameraRoute';
 import { recordDrawCalls, type DrawCallCount } from './countDrawCalls';
 import { buildStepFrames } from './frameTimes';
+import { calibrateGpuTimer, UNAVAILABLE_CALIBRATION, type GpuCalibration } from './gpuCalibration';
+import { createGpuTimer } from './gpuTimer';
 import { toIdleFrames, type IdleFrames } from './idleFrames';
-import { observeLongAnimationFrames, recordFrames, sampleRefreshRate } from './recordFrames';
+import { recordOverlayFrames } from './overlayFrames';
+import { observeLongAnimationFrames, recordFrames, sampleRefreshRate, type RenderedFrame } from './recordFrames';
+import { summarizeCanvas, summarizeGlobe, type GpuTimerState, type StepRender } from './renderTimes';
 import type { FrameGeometry, LoadStepResult } from './summarizeRuns';
 import { countTilesByLevel, sumTileTraffic, type TileTraffic } from './tileStats';
 import { waitForQueueQuiet } from './waitForQueueQuiet';
@@ -26,8 +30,10 @@ import { waitForQueueQuiet } from './waitForQueueQuiet';
 export interface LoadBenchmarkOptions {
   runs: number;
   flightSeconds: number;
+  gpuTimerEnabled: boolean;
   signal: AbortSignal;
   onRefreshRate: (hz: number | null) => void;
+  onGpuCalibration: (calibration: GpuCalibration) => void;
   onRunStart: (run: number) => void;
   onStep: (result: LoadStepResult) => void;
   onIdle: (idle: IdleFrames) => void;
@@ -155,6 +161,58 @@ async function measureIdle(viewer: Viewer, run: number, signal: AbortSignal): Pr
   return idle;
 }
 
+interface FinishedRender {
+  step: StepRender;
+  globeFrames: RenderedFrame[];
+}
+
+interface RenderRecording {
+  stopAtArrival: () => void;
+  finish: () => FinishedRender;
+  release: () => void;
+}
+
+function recordStepRender(viewer: Viewer, gpuTimer: GpuTimerState): RenderRecording {
+  const reliable = gpuTimer === 'reliable';
+  const globeGl = reliable ? viewer.canvas.getContext('webgl2') : null;
+  const overlayRenderer = getOverlayRenderer();
+  const overlayContext = reliable ? overlayRenderer?.getContext() : null;
+  const overlayGl = overlayContext instanceof WebGL2RenderingContext ? overlayContext : null;
+  const globe = recordFrames(viewer.scene, globeGl ? createGpuTimer(globeGl) : null);
+  const overlay = overlayRenderer ? recordOverlayFrames(overlayGl ? createGpuTimer(overlayGl) : null) : null;
+  const removeOverlayPoll = overlay ? viewer.scene.preUpdate.addEventListener(overlay.poll) : null;
+
+  const release = () => {
+    globe.release();
+    overlay?.release();
+    removeOverlayPoll?.();
+  };
+
+  return {
+    stopAtArrival: () => {
+      globe.stop();
+      overlay?.stop();
+    },
+    finish: () => {
+      release();
+
+      return {
+        step: {
+          gpuTimer,
+          globe: summarizeGlobe(
+            globe.frames.map((frame) => ({ durationMs: frame.durationMs, cpu: frame.cpuMs, gpu: frame.gpuMs })),
+            gpuTimer,
+          ),
+          overlay: summarizeCanvas(overlay?.frames ?? null, gpuTimer),
+          overlayFrames: overlay?.frames ?? null,
+        },
+        globeFrames: globe.frames,
+      };
+    },
+    release,
+  };
+}
+
 interface MeasuredFrame {
   frame: FrameGeometry;
   renderedTiles: TileTriangles[];
@@ -256,6 +314,7 @@ async function flyRoute(
   viewer: Viewer,
   run: number,
   flightSeconds: number,
+  gpuTimer: GpuTimerState,
   signal: AbortSignal,
   onStep: LoadBenchmarkOptions['onStep'],
 ) {
@@ -265,21 +324,22 @@ async function flyRoute(
   for (const [index, point] of CAMERA_ROUTE.entries()) {
     const step = index + 1;
     const label = formatHeight(point.height);
-    const { start, arrival, end, frames, traffic } = await withTileTraffic(async () => {
+    const { start, arrival, end, frames, render, traffic } = await withTileTraffic(async () => {
       const longFrames = observeLongAnimationFrames();
-      const flight = recordFrames(viewer.scene);
+      const flight = recordStepRender(viewer, gpuTimer);
 
       try {
         const start = performance.now();
         const arrival = await flyTo(viewer, point, flightSeconds, signal);
 
-        flight.stop();
+        flight.stopAtArrival();
 
         const end = await waitForMapLoaded(viewer, signal);
+        const render = flight.finish();
 
-        return { start, arrival, end, frames: buildStepFrames(flight.frames, longFrames.stop()) };
+        return { start, arrival, end, render, frames: buildStepFrames(render.globeFrames, longFrames.stop()) };
       } finally {
-        flight.stop();
+        flight.release();
         longFrames.stop();
       }
     });
@@ -307,24 +367,38 @@ async function flyRoute(
       },
     });
 
-    onStep({ step, label, height: point.height, loadMs, afterArrivalMs, frame, frames, tiles });
+    onStep({ step, label, height: point.height, loadMs, afterArrivalMs, frame, frames, tiles, render: render.step });
   }
 }
 
 export async function runLoadBenchmark(
   viewer: Viewer,
-  { runs, flightSeconds, signal, onRefreshRate, onRunStart, onStep, onIdle }: LoadBenchmarkOptions,
+  {
+    runs,
+    flightSeconds,
+    gpuTimerEnabled,
+    signal,
+    onRefreshRate,
+    onGpuCalibration,
+    onRunStart,
+    onStep,
+    onIdle,
+  }: LoadBenchmarkOptions,
 ) {
   const guard = stopWhenTabHidden(signal);
 
   try {
     guard.signal.throwIfAborted();
     await waitForMapLoaded(viewer, guard.signal);
+
+    const calibration = gpuTimerEnabled ? await calibrateGpuTimer(guard.signal) : UNAVAILABLE_CALIBRATION;
+
+    onGpuCalibration(calibration);
     onRefreshRate(await measureRefreshRate(viewer, guard.signal));
 
     for (let run = 1; run <= runs; run++) {
       onRunStart(run);
-      await flyRoute(viewer, run, flightSeconds, guard.signal, onStep);
+      await flyRoute(viewer, run, flightSeconds, calibration.state, guard.signal, onStep);
       onIdle(await measureIdle(viewer, run, guard.signal));
     }
   } finally {

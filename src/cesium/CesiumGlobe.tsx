@@ -14,7 +14,7 @@ import {
 } from 'cesium';
 import { useEffect, useRef } from 'react';
 import { ACTIVE_TILE, ACTIVE_TILES_SETTLE_MS, ERROR_TILE } from '../constants';
-import { readMaximumScreenSpaceError, readRenderMode } from '../lib/benchmark/benchmarkConfig';
+import { readMaximumScreenSpaceError, readRenderMode, readRenderScale } from '../lib/benchmark/benchmarkConfig';
 import { containsPoint } from '../lib/containsPoint';
 import { formatMetadataValue } from '../lib/formatMetadataValue';
 import { formatTileError } from '../lib/formatTileError';
@@ -76,6 +76,7 @@ export function CesiumGlobe() {
     });
 
     viewer.scene.globe.maximumScreenSpaceError = readMaximumScreenSpaceError(window.location.search);
+    viewer.resolutionScale = readRenderScale(window.location.search);
 
     const glbHoverPolyline = new PolylineGraphics({
       positions: [],

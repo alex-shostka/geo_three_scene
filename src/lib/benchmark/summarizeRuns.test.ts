@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { summarizeCanvas, summarizeGlobe } from './renderTimes';
 import { summarizeRoute, summarizeRuns, warmupRunsFor, type LoadStepResult } from './summarizeRuns';
 
 function run(...times: number[]): LoadStepResult[] {
@@ -20,6 +21,12 @@ function run(...times: number[]): LoadStepResult[] {
       requests: loadMs / 20,
       bytes: loadMs * 100,
       levels: [{ level: 14, tiles: loadMs / 10 }],
+    },
+    render: {
+      gpuTimer: 'unreliable',
+      globe: summarizeGlobe([{ durationMs: loadMs / 20, cpu: loadMs / 40, gpu: null }], 'unreliable'),
+      overlay: summarizeCanvas(null, 'unreliable'),
+      overlayFrames: null,
     },
   }));
 }

@@ -1,6 +1,6 @@
 # 06a. Render on demand: spec
 
-Intent: `intent/06a-render-on-demand.md`
+Intent: `intent/06a-render-on-demand/intent.md`
 Status: accepted by the product owner on 01.12.2026. F1–F5 accepted as proposed.
 
 ## Requirements

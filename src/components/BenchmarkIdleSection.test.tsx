@@ -4,19 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { IdleFrames } from '../lib/benchmark/idleFrames';
 import { benchmarkIdleMeasured, runBenchmark, type RunConditions } from '../store/benchmarkSlice';
 import { makeStore } from '../store/index';
+import { TEST_RUN_CONDITIONS } from '../test/fixtures';
 import { BenchmarkIdleSection } from './BenchmarkIdleSection';
 
-const conditions: RunConditions = {
-  width: 1600,
-  height: 864,
-  devicePixelRatio: 2,
-  flightSeconds: 3,
-  maximumScreenSpaceError: 2,
-  overlay: true,
-  glbTiles: false,
-  renderMode: 'demand',
-  runs: 3,
-};
+const conditions: RunConditions = { ...TEST_RUN_CONDITIONS, runs: 3 };
 
 function renderSection(idle: IdleFrames[], running = false) {
   const store = makeStore();

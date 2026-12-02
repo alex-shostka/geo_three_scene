@@ -30,4 +30,7 @@ What a reader could expect from this change and it won't do, with where it goes 
 
 ## Open questions
 
-Questions the change can't answer yet. Remove the section when there are none.
+Questions the change can't answer yet. Remove the section when there are none. One line each: owner and whether it blocks the next stage.
+
+- **[blocking · user]** A question only the user can decide.
+- **[non-blocking · Claude, spike]** A technical unknown to check in code or in the browser.
