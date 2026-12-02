@@ -30,13 +30,29 @@ Don't ask what the plan entry already answers. When `AskUserQuestion` isn't avai
 - **Done when** lists checks someone else can run: a test, a UI state, a number from the benchmark on the Vercel preview. Not "works well" or "is faster".
 - **Out of scope** names what a reader could reasonably expect and this change won't do.
 - **No implementation plan.** Files, functions and steps belong to plan mode. Affected areas name modules and panels, not edits.
-- **Open questions** stay open. Don't answer them yourself to make the intent look finished.
+- **Open questions** stay open. Don't answer them yourself to make the intent look finished. Each one names who answers it and whether it blocks work (format in [TEMPLATE.md](TEMPLATE.md)).
 
-## 4. Hand off
+## 4. Ambiguity pass
 
-Show the file and suggest:
+Right after writing the file, without waiting to be asked, reread it as a skeptic: "what here is ambiguous?". Check the code in the affected areas, not only the text. Look for:
+
+- requirement gaps: what happens in edge cases (missing API, empty data, a lost or late result, invalid URL values, a hidden tab, a feature switched off, old exports);
+- technical unknowns that would change the approach (an API that may not exist or behave differently, a library that may not allow the hook the change needs, a default that means something other than the intent assumes).
+
+Add each one to Open questions with an owner and a blocking flag. Don't drop the questions that are already there.
+
+## 5. Hand off
+
+Show the file, list the blocking questions and suggest:
 
 - the branch: `post/NN-short-name`, `fix/short-name` or `feat/short-name`;
-- the next step: plan mode with "implement `intent/<folder>/intent.md`", and save the approved plan as `plan.md` in the same folder.
+- the next step, once no blocking question is left: plan mode with "implement `intent/<folder>/intent.md`", and save the approved plan as `plan.md` in the same folder.
 
 Don't create the branch or start coding unless the user asks.
+
+## Working with Open questions
+
+- Every question has an owner: who answers it (the user, Claude after a spike or a measurement, the reviewer).
+- Every question is marked blocking or non-blocking.
+- While a blocking question is open, don't move to the next stage.
+- When a question is answered, move the answer into Outcome, Done when or Constraints, and delete the question. The intent stays current instead of turning into a conversation log.
