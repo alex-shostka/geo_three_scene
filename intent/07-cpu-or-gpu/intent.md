@@ -26,7 +26,7 @@ A dash is never ambiguous: the JSON stores its reason next to the value (no fram
 ## Done when
 
 - [ ] From the panels of runs at `?scale=0.5`, `1` and `2`, someone who didn't write the code can say whether the route is CPU-bound or GPU-bound, using the rule in the post draft, even when every GPU value is a dash. Where the GPU timer is reliable, one run's CPU and GPU columns give the same answer. The panel shows numbers only, no "CPU-bound" / "GPU-bound" label.
-- [ ] Each run starts with a GPU timer calibration on both contexts: timed draws with known, growing work. If the measured time doesn't grow with the work, the run conditions in the panel and the JSON say "GPU timer unreliable", and every GPU value of that run is a dash with that reason. The calibration result (the measured times) is saved in the JSON. The calibration doesn't draw anything visible on either canvas.
+- [ ] Each Start begins with a GPU timer calibration in a hidden WebGL2 context, not in the app's two contexts (their GL state caches must not be disturbed): timed draws with a light and a heavy load. GPU timing is reliable when the heavy draw takes at least 0.5 ms and at least 5× the light one. Otherwise, the run conditions in the panel and the JSON say "GPU timer unreliable", and every GPU value of that run is a dash with that reason. The calibration result (the measured times) is saved in the JSON. The calibration doesn't draw anything visible on either canvas.
 - [ ] After a Start run, the Benchmark panel shows CPU ms and GPU ms (p50 and p95) per route step for the Cesium canvas and for the Three.js overlay, added to the existing columns, plus the time outside rendering (frame time minus max(CPU, GPU)). The existing columns keep their meaning.
 - [ ] The overlay's columns per step are: frames | CPU p50/p95 | GPU p50/p95. The frame count is always shown. With 0 frames every value is a dash; p50 is shown from 5 frames, p95 from 20 frames, otherwise a dash.
 - [ ] Every dash in the panel has a hover hint with its reason: no frames, too few frames, GPU timing unavailable, or GPU timer unreliable.
@@ -36,7 +36,7 @@ A dash is never ambiguous: the JSON stores its reason next to the value (no fram
 - [ ] `?scale=0.5`, `?scale=1` and `?scale=2` change the render resolution of the Cesium globe. The overlay canvas has the same drawing buffer size at every scale. The run conditions in the panel and the JSON show the scale used. Without `?scale` and with `?scale=1` the app renders exactly as it does today: the globe's drawing buffer size is the same as on the current prod build.
 - [ ] Unit tests cover reading `?scale` (missing, invalid and valid values), the time outside rendering, the overlay thresholds (0, 4, 5, 19 and 20 frames) with the dash reasons, the calibration decision (times that grow with the work pass; flat times like the laptop's 0.003 ms fail), and the GPU time summary, including results that arrive a few frames late and discarded disjoint results.
 - [ ] The benchmark is run on the Vercel preview of the PR with `?bench` at `?scale=0.5`, `1` and `2`, on the author's MacBook Pro 2020, in Chrome, as a series of runs. For each scale, from the series summary: CPU and GPU p50/p95 for both canvases (GPU is expected to be a dash with "GPU timer unreliable" on this laptop), frames drawn per step by each canvas, and route frame time p50/p95. The numbers, the calibration result, the Chrome version, the GPU renderer string, window size, DPR and refresh rate go into the post draft, with the conclusion from the resolution test: CPU-bound or GPU-bound at scale 1. The draft's honest part says that the timer extension can be present and still return wrong numbers, and how the calibration caught it. The draft says that the resolution test changes only the main globe, not the overlay, and that the scale is relative to the globe's default resolution (CSS pixels).
-- [ ] GPU timing doesn't change the measured frame time beyond run-to-run noise: a run with timing on and one with it off (or the A/B/A pattern from post 6a) give the same route p50/p95 within noise.
+- [ ] GPU timing doesn't change the measured frame time beyond run-to-run noise: a run with timing on and one with `?gputimer=off` (or the A/B/A pattern from post 6a) give the same route p50/p95 within noise.
 - [ ] `npm run lint`, `npx vitest run` and `npm run build` pass, and the `gates` CI check is green on the PR. The benchmark code stays in the lazily loaded chunk: a page opened without `?bench` doesn't download it.
 
 ## Affected areas
@@ -60,6 +60,13 @@ A dash is never ambiguous: the JSON stores its reason next to the value (no fram
 - Both canvases use WebGL2 contexts (Cesium 1.141 and three 0.185 request WebGL2), which `EXT_disjoint_timer_query_webgl2` needs. Each canvas has its own context and its own queries.
 - CPU time is measured directly with `performance.now()` around the render span. It is never derived by subtracting GPU time from the frame delta.
 - GLB tiles stay metadata-only and are never added to the Three.js scene.
+- `?scale` accepts a number from 0.25 to 4; anything else gives 1, and the conditions line shows the scale actually used. It combines with every other parameter.
+- `?gputimer=off` skips the calibration and all timer queries, for the on/off comparison.
+- Time outside rendering is computed per globe frame and then summarized; it uses the globe only. When GPU time is missing it is frame time minus CPU time, marked as an upper bound (`outsideBasis: 'cpu-only'` in the JSON).
+- A disjoint result drops only the frames whose queries were pending, not the whole step.
+- With `?overlay=off` the overlay table stays and every value is a dash with the reason "overlay off".
+- The series summary takes the median of per-run values for the globe and recomputes percentiles over the pooled raw frames of all measured runs for the overlay.
+- The export is `schemaVersion` 4 and only adds fields.
 
 ## Out of scope
 
@@ -69,15 +76,3 @@ A dash is never ambiguous: the JSON stores its reason next to the value (no fram
 - Making frames faster. This change measures where the time goes; fixes come later.
 - Splitting the CPU time between Cesium and React: posts 7a–7c.
 - GPU time from real users (RUM): post 17.
-
-## Open questions
-
-- **[non-blocking · Claude, plan]** Where does the calibration draw run without touching what the user sees: an offscreen framebuffer in each canvas's own context, or a separate hidden context? A separate context may not behave like the canvas's context. What counts as "grows with the work": a fixed ratio between the light and heavy draw, or a minimum time for the heavy one?
-- **[non-blocking · user]** When GPU is a dash, what is the time outside rendering: frame time minus CPU, marked as such, or a dash too?
-- **[non-blocking · Claude, plan]** Does this need `schemaVersion` 4, or is adding fields under new names enough?
-- **[non-blocking · user]** How does the series summary treat the overlay when some runs have a dash for a step (too few frames) and others have a value: median over the runs that have a value, or recompute percentiles from the raw frames of all runs together?
-- **[non-blocking · user]** Which `?scale` values are valid? What happens with `0`, a negative number, text, or a value so large that the drawing buffer would exceed the GPU limit: fall back to 1, clamp, or refuse the run? Does the run conditions entry record the requested scale or the real drawing buffer size?
-- **[non-blocking · Claude, plan]** GPU timer results arrive a few frames late. Frames at the end of a step may get their result after the next step starts, or after the run ends with no new frame drawn. Are they assigned to the step that drew them, and does the run wait for them before the summary?
-- **[non-blocking · user]** Is the time outside rendering computed per frame and then summarized as p50/p95, or from the step's p50 values? Per frame needs each GPU result matched to its frame. Which canvas's CPU and GPU go into max(CPU, GPU): Cesium only, or both canvases together, since they share one main thread?
-- **[non-blocking · user]** If the disjoint flag is set during a step, is only that frame dropped or the whole step's GPU value?
-- **[non-blocking · user]** With `?overlay=off`, are the overlay columns hidden or shown as dashes? Can `?scale` combine with `?render=always`, `?overlay=off` and `?glb=on`?
