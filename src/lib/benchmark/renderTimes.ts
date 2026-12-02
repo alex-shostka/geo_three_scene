@@ -42,6 +42,7 @@ export interface GlobeRenderStats extends CanvasRenderStats {
 }
 
 export interface StepRender {
+  gpuTimer: GpuTimerState;
   globe: GlobeRenderStats;
   overlay: CanvasRenderStats;
   overlayFrames: RenderFrame[] | null;
@@ -136,8 +137,10 @@ function medianPercentiles(values: Percentiles[]): Percentiles {
   };
 }
 
-export function summarizeRunsRender(steps: StepRender[], gpuState: GpuTimerState): RenderSummary | null {
-  if (steps.length === 0) {
+export function summarizeRunsRender(steps: StepRender[]): RenderSummary | null {
+  const [first] = steps;
+
+  if (!first) {
     return null;
   }
 
@@ -159,7 +162,7 @@ export function summarizeRunsRender(steps: StepRender[], gpuState: GpuTimerState
       },
     },
     overlay: {
-      ...summarizeCanvas(pooledOverlay, gpuState),
+      ...summarizeCanvas(pooledOverlay, first.gpuTimer),
       frames: quantile(
         steps.map((step) => step.overlay.frames),
         0.5,

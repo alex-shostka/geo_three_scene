@@ -15,6 +15,9 @@ const conditions: RunConditions = {
   overlay: true,
   glbTiles: false,
   renderMode: 'demand',
+  renderScale: 1,
+  globeBuffer: { width: 1600, height: 864 },
+  gpuTimerEnabled: true,
   runs: 3,
 };
 

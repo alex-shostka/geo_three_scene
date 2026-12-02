@@ -9,9 +9,11 @@ import {
   BENCHMARK_RUN_OPTIONS,
   BENCHMARK_SCHEMA_VERSION,
   readFlightSeconds,
+  readGpuTimerEnabled,
   readMaximumScreenSpaceError,
   readOverlayEnabled,
   readRenderMode,
+  readRenderScale,
   SLOW_FRAME_MS,
 } from '../lib/benchmark/benchmarkConfig';
 import type { ScriptAttribution } from '../lib/benchmark/frameTimes';
@@ -91,7 +93,7 @@ function formatScript(scripts: ScriptAttribution[] | null): string {
   return `${longest.functionName || longest.invoker || 'anonymous'} · ${longest.source} · ${Math.round(longest.durationMs)} ms`;
 }
 
-function currentConditions(runs: number, glbTiles: boolean): RunConditions {
+function currentConditions(runs: number, glbTiles: boolean, canvas: HTMLCanvasElement | null): RunConditions {
   return {
     width: window.innerWidth,
     height: window.innerHeight,
@@ -101,6 +103,9 @@ function currentConditions(runs: number, glbTiles: boolean): RunConditions {
     overlay: readOverlayEnabled(window.location.search),
     glbTiles,
     renderMode: readRenderMode(window.location.search),
+    renderScale: readRenderScale(window.location.search),
+    globeBuffer: { width: canvas?.width ?? 0, height: canvas?.height ?? 0 },
+    gpuTimerEnabled: readGpuTimerEnabled(window.location.search),
     runs,
   };
 }
@@ -147,7 +152,7 @@ export function BenchmarkPanel() {
     return showTileTriangleGrid(viewer);
   }, [viewer, tileWireframe]);
 
-  const conditions = runConditions ?? currentConditions(runCount, glbTiles);
+  const conditions = runConditions ?? currentConditions(runCount, glbTiles, viewer?.canvas ?? null);
   const warmupRuns = warmupRunsFor(conditions.runs);
 
   const summaries = useAppSelector(selectStepSummaries);
@@ -174,7 +179,7 @@ export function BenchmarkPanel() {
   const start = () => {
     setShowTileTriangles(false);
 
-    const task = dispatch(runBenchmark(currentConditions(runCount, glbTiles)));
+    const task = dispatch(runBenchmark(currentConditions(runCount, glbTiles, viewer?.canvas ?? null)));
 
     abortRef.current = () => task.abort();
   };

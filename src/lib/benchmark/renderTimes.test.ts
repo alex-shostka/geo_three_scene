@@ -102,6 +102,7 @@ describe('summarizeOutside', () => {
 describe('summarizeRunsRender', () => {
   function step(globeCpu: number, overlay: RenderFrame[] | null): StepRender {
     return {
+      gpuTimer: 'unreliable',
       globe: summarizeGlobe(globeFrames(30, { durationMs: 40, cpu: globeCpu, gpu: null }), 'unreliable'),
       overlay: summarizeCanvas(overlay, 'unreliable'),
       overlayFrames: overlay,
@@ -109,21 +110,22 @@ describe('summarizeRunsRender', () => {
   }
 
   it('returns null without steps', () => {
-    expect(summarizeRunsRender([], 'reliable')).toBeNull();
+    expect(summarizeRunsRender([])).toBeNull();
   });
 
   it('takes the median of per-run globe values', () => {
-    const summary = summarizeRunsRender([step(10, []), step(20, []), step(30, [])], 'unreliable');
+    const summary = summarizeRunsRender([step(10, []), step(20, []), step(30, [])]);
 
     expect(summary?.globe.cpu.p50.ms).toBe(20);
     expect(summary?.globe.gpu.p50.reason).toBe('gpu-unreliable');
   });
 
   it('pools overlay frames of all runs, so runs below the threshold still add up', () => {
-    const summary = summarizeRunsRender(
-      [step(10, overlayFrames(2)), step(10, overlayFrames(3)), step(10, overlayFrames(4))],
-      'unreliable',
-    );
+    const summary = summarizeRunsRender([
+      step(10, overlayFrames(2)),
+      step(10, overlayFrames(3)),
+      step(10, overlayFrames(4)),
+    ]);
 
     expect(summary?.overlay.frames).toBe(3);
     expect(summary?.overlay.cpu.p50.reason).toBeNull();
@@ -131,6 +133,6 @@ describe('summarizeRunsRender', () => {
   });
 
   it('keeps overlay off when the overlay was never mounted', () => {
-    expect(summarizeRunsRender([step(10, null)], 'unreliable')?.overlay.cpu.p50.reason).toBe('overlay-off');
+    expect(summarizeRunsRender([step(10, null)])?.overlay.cpu.p50.reason).toBe('overlay-off');
   });
 });

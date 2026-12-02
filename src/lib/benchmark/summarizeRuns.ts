@@ -1,6 +1,7 @@
 import type { DrawCallCount, RecordedDrawCalls } from './countDrawCalls';
 import type { StepFrames } from './frameTimes';
 import { quantile } from './quantile';
+import { summarizeRunsRender, type RenderSummary, type StepRender } from './renderTimes';
 import type { StepTiles, TileLevelCount } from './tileStats';
 
 export interface FrameGeometry {
@@ -17,6 +18,7 @@ export interface LoadStepResult {
   frame: FrameGeometry;
   frames: StepFrames;
   tiles: StepTiles;
+  render: StepRender;
 }
 
 export interface StepSummary {
@@ -40,6 +42,7 @@ export interface StepSummary {
   medianFrameP95Ms: number;
   medianFps: number;
   levels: TileLevelCount[];
+  render: RenderSummary | null;
 }
 
 function framesPerSecond(frameMs: number): number {
@@ -125,6 +128,7 @@ export function summarizeRuns(runs: LoadStepResult[][], warmupRuns: number): Ste
         0.5,
       ),
       levels: last.tiles.levels,
+      render: summarizeRunsRender(steps.map((result) => result.render)),
     });
   }
 

@@ -3,6 +3,7 @@ import { getViewer } from '../cesium/viewerStore';
 import { BENCHMARK_STATUS } from '../constants';
 import { WORST_FRAMES_SHOWN, type RenderMode } from '../lib/benchmark/benchmarkConfig';
 import type { WorstFrame } from '../lib/benchmark/frameTimes';
+import type { GpuCalibration } from '../lib/benchmark/gpuCalibration';
 import { summarizeIdle, type IdleFrames } from '../lib/benchmark/idleFrames';
 import { summarizeRoute, summarizeRuns, warmupRunsFor, type LoadStepResult } from '../lib/benchmark/summarizeRuns';
 
@@ -15,6 +16,9 @@ export interface RunConditions {
   overlay: boolean;
   glbTiles: boolean;
   renderMode: RenderMode;
+  renderScale: number;
+  globeBuffer: { width: number; height: number };
+  gpuTimerEnabled: boolean;
   runs: number;
 }
 
@@ -36,6 +40,7 @@ interface BenchmarkState {
   initialLoad: InitialLoad | null;
   conditions: RunConditions | null;
   refreshRateHz: number | null;
+  gpuCalibration: GpuCalibration | null;
   runs: LoadStepResult[][];
   idle: IdleFrames[];
   error: string | null;
@@ -46,6 +51,7 @@ const initialState: BenchmarkState = {
   initialLoad: null,
   conditions: null,
   refreshRateHz: null,
+  gpuCalibration: null,
   runs: [],
   idle: [],
   error: null,
@@ -93,8 +99,10 @@ export const runBenchmark = createAsyncThunk<void, RunConditions>(
     await runLoadBenchmark(viewer, {
       runs: conditions.runs,
       flightSeconds: conditions.flightSeconds,
+      gpuTimerEnabled: conditions.gpuTimerEnabled,
       signal,
       onRefreshRate: (hz) => dispatch(refreshRateMeasured(hz)),
+      onGpuCalibration: (calibration) => dispatch(gpuCalibrationMeasured(calibration)),
       onRunStart: () => dispatch(benchmarkRunStarted()),
       onStep: (result) => dispatch(benchmarkStepFinished(result)),
       onIdle: (idle) => dispatch(benchmarkIdleMeasured(idle)),
@@ -112,6 +120,9 @@ export const benchmarkSlice = createSlice({
     refreshRateMeasured(state, action: PayloadAction<number | null>) {
       state.refreshRateHz = action.payload;
     },
+    gpuCalibrationMeasured(state, action: PayloadAction<GpuCalibration>) {
+      state.gpuCalibration = action.payload;
+    },
     benchmarkRunStarted(state) {
       state.runs.push([]);
     },
@@ -128,6 +139,7 @@ export const benchmarkSlice = createSlice({
         state.status = BENCHMARK_STATUS.RUNNING;
         state.conditions = action.meta.arg;
         state.refreshRateHz = null;
+        state.gpuCalibration = null;
         state.runs = [];
         state.idle = [];
         state.error = null;
@@ -154,6 +166,7 @@ export const benchmarkSlice = createSlice({
     selectIdleRuns: (state) => state.idle,
     selectIdleSummary: computeIdleSummary,
     selectRefreshRate: (state) => state.refreshRateHz,
+    selectGpuCalibration: (state) => state.gpuCalibration,
     selectWorstFrames: computeWorstFrames,
     selectLoafSupported: (state) => state.runs.flat()[0]?.frames.loafSupported ?? true,
     selectBenchmarkError: (state) => state.error,
@@ -171,6 +184,7 @@ export const benchmarkSlice = createSlice({
 export const {
   initialLoadMeasured,
   refreshRateMeasured,
+  gpuCalibrationMeasured,
   benchmarkRunStarted,
   benchmarkStepFinished,
   benchmarkIdleMeasured,
@@ -183,6 +197,7 @@ export const {
   selectIdleRuns,
   selectIdleSummary,
   selectRefreshRate,
+  selectGpuCalibration,
   selectWorstFrames,
   selectLoafSupported,
   selectBenchmarkError,

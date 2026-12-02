@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BENCHMARK_STATUS } from '../constants';
+import type { GpuCalibration } from '../lib/benchmark/gpuCalibration';
+import { summarizeCanvas, summarizeGlobe, summarizeRunsRender } from '../lib/benchmark/renderTimes';
 import type { LoadStepResult } from '../lib/benchmark/summarizeRuns';
 import {
   benchmarkIdleMeasured,
   benchmarkRunStarted,
   benchmarkStepFinished,
+  gpuCalibrationMeasured,
   initialLoadMeasured,
   refreshRateMeasured,
   runBenchmark,
@@ -13,6 +16,7 @@ import {
   selectBenchmarkRuns,
   selectBenchmarkStatus,
   selectFinishedStepsCount,
+  selectGpuCalibration,
   selectIdleRuns,
   selectIdleSummary,
   selectInitialLoad,
@@ -26,7 +30,7 @@ import {
 } from './benchmarkSlice';
 import { makeStore } from './index';
 
-const step = {
+const step: LoadStepResult = {
   step: 1,
   label: '50 km',
   height: 50_000,
@@ -39,6 +43,12 @@ const step = {
     loafSupported: true,
   },
   tiles: { count: 40, triangles: 22_800, requests: 25, bytes: 310_000, levels: [{ level: 10, tiles: 40 }] },
+  render: {
+    gpuTimer: 'unreliable',
+    globe: summarizeGlobe([{ durationMs: 16.7, cpu: 6, gpu: null }], 'unreliable'),
+    overlay: summarizeCanvas([], 'unreliable'),
+    overlayFrames: [],
+  },
 };
 const conditions: RunConditions = {
   width: 1600,
@@ -49,6 +59,9 @@ const conditions: RunConditions = {
   overlay: true,
   glbTiles: false,
   renderMode: 'demand',
+  renderScale: 1,
+  globeBuffer: { width: 1600, height: 864 },
+  gpuTimerEnabled: true,
   runs: 1,
 };
 
@@ -68,6 +81,18 @@ const started = runBenchmark.pending('req-1', conditions);
 const failed = runBenchmark.rejected(new Error('Tiles did not finish loading within 60 s'), 'req-1', conditions);
 
 describe('benchmark', () => {
+  it('stores the GPU timer calibration of a Start and clears it on the next one', () => {
+    const store = makeStore();
+    const calibration: GpuCalibration = { state: 'unreliable', lightMs: [0.003], heavyMs: [0.003] };
+
+    store.dispatch(started);
+    store.dispatch(gpuCalibrationMeasured(calibration));
+    expect(selectGpuCalibration(store.getState())).toEqual(calibration);
+
+    store.dispatch(started);
+    expect(selectGpuCalibration(store.getState())).toBeNull();
+  });
+
   it('collects step results until the run finishes', () => {
     const store = makeStore();
 
@@ -184,6 +209,7 @@ describe('benchmark', () => {
         medianFrameP95Ms: 40,
         medianFps: 1000 / 16.7,
         levels: [{ level: 10, tiles: 40 }],
+        render: summarizeRunsRender([measuredStep.render]),
       },
     ]);
     expect(selectRouteSummary(state)).toEqual({
