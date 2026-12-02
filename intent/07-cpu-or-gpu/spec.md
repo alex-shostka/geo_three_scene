@@ -154,3 +154,11 @@ The questions addressed to the product owner are flags below.
 - **F6.** Series summary for the overlay: percentiles over the pooled raw frames of all measured runs (proposal), or the median of per-run values like the globe.
 - **F7.** Disjoint during a step: drop only the frames whose queries were pending (proposal), not the whole step.
 - **F8.** `?overlay=off`: the overlay table stays, every value is a dash with reason `overlay-off` (proposal), so the layout doesn't change between setups. `?scale` combines with all other parameters.
+
+## Changes during build
+
+- The overlay recorder slot is `src/three/overlayFrameRecorderStore.ts`, not `overlayRenderTimer.ts`: on macOS that name clashed with `OverlayRenderTimer.tsx`, which differs only in case. Same pattern as `overlayRendererStore.ts`.
+- The dash component is `MeasuredValueText`, not `MissingValue`: it also renders present values and the "≤" upper bound, so the name covers both.
+- Each step's render result carries the GPU timer state (`render.gpuTimer`), so the series summary doesn't need it passed in.
+- In the series summary the overlay's frame count is the median of per-run counts; only its percentiles are computed over the pooled frames. A pooled count would grow with the number of runs.
+- First run in Chrome on the author's laptop (dev server, 1 run, flight 1 s): calibration `unreliable`; globe render CPU p50 2.5–3.7 ms against a frame time p50 of ~31 ms, so up to ~28 ms of each frame is outside the globe's render call. The overlay drew 0–2 frames per step during the flight. These are not the post's numbers; those come from the preview in the Test stage.
