@@ -8,6 +8,7 @@ import { CanvasResizeBridge } from './CanvasResizeBridge';
 import { HoverCursor } from './HoverCursor';
 import { LevelAxis } from './LevelAxis';
 import { setOverlayRenderer } from './overlayRendererStore';
+import { OverlayRenderTimer } from './OverlayRenderTimer';
 import { TileGroup } from './TileGroup';
 import { useCornerResize, type SetCanvasSize } from './useCornerResize';
 import { useDragMove } from './useDragMove';
@@ -36,6 +37,7 @@ export function ThreeOverlay() {
         <LevelAxis />
         <CameraRig />
         <HoverCursor />
+        <OverlayRenderTimer />
         <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={5000} />
       </Canvas>
       <LevelList />
