@@ -11,7 +11,9 @@
   "author": "Alex Shostka (https://github.com/alex-shostka)",
   "scripts": {
     "build": "vite build",
+    "build:profile": "vite build --mode profile",
     "dev": "vite",
+    "dev:profile": "vite --mode profile",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "jscpd": "npx -y jscpd@5 src --min-tokens 50 --ignore \"**/*.test.{ts,tsx}\"",
@@ -20,6 +22,7 @@
     "mutate": "stryker run",
     "prepare": "husky",
     "preview": "vite preview",
+    "preview:profile": "vite preview --mode profile --port 4174 --strictPort",
     "stylelint": "stylelint \"**/*.css\" --fix",
     "stylelint:check": "stylelint \"**/*.css\"",
     "test": "vitest",
