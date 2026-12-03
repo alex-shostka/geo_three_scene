@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, mergeConfig } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import svgr from 'vite-plugin-svgr';
 
@@ -24,7 +24,10 @@ const TRANSPARENT_PNG = Buffer.from(
  */
 const ERROR_TILES = new Set(['10/525/336', '10/527/337']);
 
-export default defineConfig({
+const PROFILE_MODE = 'profile';
+const COMMIT_RECORDER_PATH = path.join(import.meta.dirname, 'scripts/react-profile/recordCommits.js');
+
+const baseConfig = {
   build: {
     rolldownOptions: {
       output: {
@@ -96,4 +99,28 @@ export default defineConfig({
       },
     },
   ],
-});
+};
+
+function profileConfig(command) {
+  return {
+    build: {
+      outDir: 'dist-profile',
+      rolldownOptions: { output: { keepNames: true } },
+    },
+    resolve: {
+      alias: command === 'build' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : [],
+    },
+    plugins: [
+      {
+        name: 'react-commit-recorder',
+        transformIndexHtml: () => [
+          { tag: 'script', children: fs.readFileSync(COMMIT_RECORDER_PATH, 'utf8'), injectTo: 'head-prepend' },
+        ],
+      },
+    ],
+  };
+}
+
+export default defineConfig(({ command, mode }) =>
+  mode === PROFILE_MODE ? mergeConfig(baseConfig, profileConfig(command)) : baseConfig,
+);

@@ -98,6 +98,20 @@ npm run build     # production build into dist/
 npm run preview   # serve the build locally
 ```
 
+### Profile React
+
+```bash
+npm run build:profile     # production build with React profiling, into dist-profile/
+npm run preview:profile   # serve it at http://localhost:4174
+npm run dev:profile       # dev server with the same commit recorder, to compare the two builds
+```
+
+1. Open `http://localhost:4174/?bench&flight=3`, choose the number of runs and press Start. Keep the tab in front, and the mouse away from the overlay.
+2. When it finishes, run `reactCommits.download()` in the console. `reactCommits.clear()` empties the recording.
+3. Summarize the file: `node scripts/react-profile/summarize.mjs <file.json>`. Add `--all` for a recording without the camera route.
+
+To see why a component rendered, use the Profiler tab of React DevTools on the same page. `npm run build` doesn't support profiling.
+
 ### Optional: re-download map tiles
 
 The repo already includes the tiles, so you only need this to change the area or the zoom levels. [download_tiles.py](download_tiles.py) downloads OpenStreetMap raster tiles into `public/tiles/{z}/{x}/{y}.png`. That's the same path the app loads them from, so it picks them up without any other changes.

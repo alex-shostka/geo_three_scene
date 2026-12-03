@@ -2,7 +2,7 @@
 
 Post: `plans/posts/07-cpu-or-gpu.md`
 Branch: `post/07-cpu-or-gpu`
-Status: implemented and measured on the Vercel preview on 02.12.2026. One item stays open: the cost of timer queries can't be measured on a laptop whose timer is unreliable.
+Status: implemented and measured on the Vercel preview on 02.12.2026; post published 02.12.2026. One item stays open: the cost of timer queries can't be measured on a laptop whose timer is unreliable.
 
 ## Problem
 

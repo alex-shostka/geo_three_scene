@@ -9,6 +9,8 @@ npm run dev              # Vite dev server (http://localhost:5173)
 npx vitest run           # tests, single pass (npm test is watch mode)
 npm run lint             # typecheck + format:check + stylelint:check
 npm run build            # production build into dist/
+npm run build:profile    # production build with React profiling into dist-profile/, see docs/architecture.md
+npm run preview:profile  # serve it on http://localhost:4174 (npm run dev:profile: dev server with the same recorder)
 npm run madge            # circular import check
 npm run jscpd            # copy-paste detection in src/
 npm run mutate           # Stryker mutation tests (scoped to ui/Settings)
