@@ -27,7 +27,7 @@ React's share is total React time during the flights divided by total flight tim
 - [x] The draft states the conditions: profiling build served locally, Chrome version, React DevTools version, laptop, window size, DPR, refresh rate, flight 3 s, 5 runs (the first one is warm-up and not counted). It says openly that the numbers are not from prod and why, and that React's share covers the DOM tree only, without the overlay's components.
 - [x] The style rule in `plans/posts/README.md` allows numbers from a local profiling build when the prod build has no profiling code and the post says so.
 - [x] The draft's framing matches post 7: the route is GPU-bound. The sentence "when the CPU is the limit" is gone.
-- [ ] `npm run lint`, `npx vitest run` and `npm run build` pass, and the `gates` CI check is green on the PR.
+- [x] `npm run lint`, `npx vitest run` and `npm run build` pass, and the `gates` CI check is green on the PR.
 
 ## Affected areas
 
