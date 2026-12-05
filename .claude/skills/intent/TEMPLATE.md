@@ -24,6 +24,10 @@ Modules, panels and data formats the change touches (`src/bench/`, Benchmark pan
 
 What must not change: prod URL parameters, the result JSON format, no new dependencies, performance budget.
 
+## Performance
+
+Which benchmark numbers the change can move (time to loaded map, initial JS size, frame time p95, tile requests and bytes, triangles and draw calls) and how it is checked: a benchmark run against a baseline in `plans/bench/`, a build size, a DevTools check. "None", with the reason, when the change can't affect them. The list of areas is in `docs/performance.md`.
+
 ## Out of scope
 
 What a reader could expect from this change and it won't do, with where it goes instead (a later post, a separate fix).

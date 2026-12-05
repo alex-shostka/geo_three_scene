@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Debugging tool for map tiles: a Cesium globe plus a small React Three Fiber overlay showing which tiles loaded, which failed and what data they carry. Stack, state slices and module layout are in `docs/architecture.md`; read it before changing an area you haven't touched yet.
+Debugging tool for map tiles: a Cesium globe plus a small React Three Fiber overlay showing which tiles loaded, which failed and what data they carry. Stack, state slices and module layout are in `docs/architecture.md`; read it before changing an area you haven't touched yet. `docs/performance.md` maps performance principles to the code and to the benchmark numbers a change can move.
 
 ## Commands
 
