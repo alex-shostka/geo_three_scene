@@ -18,6 +18,7 @@ import { readMaximumScreenSpaceError, readRenderMode, readRenderScale } from '..
 import { containsPoint } from '../lib/containsPoint';
 import { formatMetadataValue } from '../lib/formatMetadataValue';
 import { formatTileError } from '../lib/formatTileError';
+import { hideHoverOutline } from '../lib/hideHoverOutline';
 import { onQueueSettled } from '../lib/onQueueSettled';
 import { computeFocusBounds, levelColor, rectRadiansToDegrees } from '../lib/tileGeometry';
 import { errorTileKey, tileKey } from '../lib/tileKey';
@@ -86,13 +87,13 @@ export function CesiumGlobe() {
     });
     const glbHoverOutline = viewer.entities.add({ show: false });
     let lastHoveredCesiumTileKey: string | null = null;
+    const hideGlbHoverOutline = () => {
+      lastHoveredCesiumTileKey = null;
+      hideHoverOutline(glbHoverOutline, () => viewer.scene.requestRender());
+    };
     const handleGlbHoverMove = (event: MouseEvent) => {
       if (!selectGlbMetadata(store.getState())) {
-        if (glbHoverOutline.show) {
-          glbHoverOutline.show = false;
-          lastHoveredCesiumTileKey = null;
-          viewer.scene.requestRender();
-        }
+        hideGlbHoverOutline();
 
         return;
       }
@@ -100,11 +101,7 @@ export function CesiumGlobe() {
       const hit = pickRenderedTile(viewer, event.offsetX, event.offsetY);
 
       if (!hit) {
-        if (glbHoverOutline.show) {
-          glbHoverOutline.show = false;
-          lastHoveredCesiumTileKey = null;
-          viewer.scene.requestRender();
-        }
+        hideGlbHoverOutline();
 
         return;
       }
@@ -134,11 +131,6 @@ export function CesiumGlobe() {
         ]),
       );
       glbHoverOutline.show = true;
-      viewer.scene.requestRender();
-    };
-    const handleGlbHoverLeave = () => {
-      glbHoverOutline.show = false;
-      lastHoveredCesiumTileKey = null;
       viewer.scene.requestRender();
     };
     const handleClick = (event: MouseEvent) => {
@@ -297,7 +289,7 @@ export function CesiumGlobe() {
     );
 
     viewer.canvas.addEventListener('mousemove', handleGlbHoverMove);
-    viewer.canvas.addEventListener('mouseleave', handleGlbHoverLeave);
+    viewer.canvas.addEventListener('mouseleave', hideGlbHoverOutline);
     viewer.canvas.addEventListener('click', handleClick);
 
     return () => {
@@ -305,7 +297,7 @@ export function CesiumGlobe() {
       removeTileLoadProgressListener();
 
       viewer.canvas.removeEventListener('mousemove', handleGlbHoverMove);
-      viewer.canvas.removeEventListener('mouseleave', handleGlbHoverLeave);
+      viewer.canvas.removeEventListener('mouseleave', hideGlbHoverOutline);
       viewer.canvas.removeEventListener('click', handleClick);
       setViewer(null);
       viewer.destroy();
