@@ -12,15 +12,15 @@ export function useDoomTarget(viewer: Viewer | null): TileBounds | null {
   const playDoom = useAppSelector(selectPlayDoom);
   const firstActiveTile = useAppSelector(selectFirstActiveTile);
   const [target, setTarget] = useState<TileBounds | null>(null);
+  const [lastPlayDoom, setLastPlayDoom] = useState(playDoom);
+
+  if (playDoom !== lastPlayDoom) {
+    setLastPlayDoom(playDoom);
+    setTarget(null);
+  }
 
   useEffect(() => {
-    if (!playDoom) {
-      setTarget(null);
-
-      return;
-    }
-
-    if (target || !viewer) {
+    if (!playDoom || target || !viewer) {
       return;
     }
 

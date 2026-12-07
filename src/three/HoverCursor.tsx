@@ -5,11 +5,11 @@ import { selectHoveredTile } from '../store/tilesSlice';
 
 export function HoverCursor() {
   const isHovering = useAppSelector((state) => selectHoveredTile(state) !== null);
-  const gl = useThree((state) => state.gl);
+  const getThreeState = useThree((state) => state.get);
 
   useEffect(() => {
-    gl.domElement.style.cursor = isHovering ? 'pointer' : '';
-  }, [isHovering, gl]);
+    getThreeState().gl.domElement.style.cursor = isHovering ? 'pointer' : '';
+  }, [isHovering, getThreeState]);
 
   return null;
 }
