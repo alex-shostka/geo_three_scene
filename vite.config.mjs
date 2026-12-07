@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, mergeConfig } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import svgr from 'vite-plugin-svgr';
@@ -53,6 +54,7 @@ const baseConfig = {
   },
   plugins: [
     react(),
+    babel({ presets: [reactCompilerPreset()] }),
     svgr(),
     viteStaticCopy({
       targets: [

@@ -12,7 +12,7 @@ import {
   Viewer,
   type TileProviderError,
 } from 'cesium';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACTIVE_TILE, ACTIVE_TILES_SETTLE_MS, ERROR_TILE } from '../constants';
 import { readMaximumScreenSpaceError, readRenderMode, readRenderScale } from '../lib/benchmark/benchmarkConfig';
 import { containsPoint } from '../lib/containsPoint';
@@ -50,8 +50,7 @@ export function CesiumGlobe() {
 
   const dispatch = useAppDispatch();
 
-  const localTilesRef = useRef(createLocalTilesProvider());
-  const localTiles = localTilesRef.current;
+  const [localTiles] = useState(createLocalTilesProvider);
   const { loadedGlbsRef, loadGlbForViewport } = useGlbTiles(localTiles);
 
   useEffect(() => {
@@ -303,7 +302,7 @@ export function CesiumGlobe() {
       viewer.destroy();
       viewerRef.current = null;
     };
-  }, []);
+  }, [dispatch, loadGlbForViewport, loadedGlbsRef, localTiles, store]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
