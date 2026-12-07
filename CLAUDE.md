@@ -7,7 +7,7 @@ Debugging tool for map tiles: a Cesium globe plus a small React Three Fiber over
 ```bash
 npm run dev              # Vite dev server (http://localhost:5173)
 npx vitest run           # tests, single pass (npm test is watch mode)
-npm run lint             # typecheck + format:check + stylelint:check
+npm run lint             # typecheck + format:check + stylelint:check + eslint:check
 npm run build            # production build into dist/
 npm run build:profile    # production build with React profiling into dist-profile/, see docs/architecture.md
 npm run preview:profile  # serve it on http://localhost:4174 (npm run dev:profile: dev server with the same recorder)
@@ -17,7 +17,7 @@ npm run mutate           # Stryker mutation tests (scoped to ui/Settings)
 bash evals/run.sh        # evals of the Claude setup itself, runs claude -p (costs money), see evals/README.md
 ```
 
-A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` and `npx vitest run` when `src/` or `package.json` has uncommitted changes and blocks finishing until both pass. A PostToolUse hook runs Prettier on every file Claude writes or edits. PreToolUse hooks deny edits to `package-lock.json`, `dist/`, `reports/`, `.claude/hooks/` and `.claude/settings.json`, and ask before any `git push`. A Husky pre-commit hook runs lint-staged: Prettier, Stylelint on CSS, and `scripts/check-no-comments.mjs` on `src/`. There is no ESLint: `typescript-eslint` does not support TypeScript 7 yet.
+A Claude Code Stop hook (`.claude/hooks/verify-on-stop.sh`) runs `npm run lint` and `npx vitest run` when `src/` or `package.json` has uncommitted changes and blocks finishing until both pass. A PostToolUse hook runs Prettier on every file Claude writes or edits. PreToolUse hooks deny edits to `package-lock.json`, `dist/`, `reports/`, `.claude/hooks/` and `.claude/settings.json`, and ask before any `git push`. A Husky pre-commit hook runs lint-staged: Prettier, Stylelint on CSS, and `scripts/check-no-comments.mjs` on `src/`. ESLint (`eslint.config.mjs`) runs only the React Compiler rules of `eslint-plugin-react-hooks` on `src/`, with warnings as errors: a component that breaks them is silently left uncompiled. It parses TypeScript with `@babel/eslint-parser`, because `typescript-eslint` does not support TypeScript 7 yet, so there are no type-aware rules.
 
 ## Decisions that are easy to break
 

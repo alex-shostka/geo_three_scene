@@ -7,7 +7,7 @@ paths:
 
 # React rules
 
-React 19, React Three Fiber 9, no React Compiler. These rules describe how the existing code is written; follow them in new code. Redux, Context scope, `inert` panels and Cesium handlers are covered in `CLAUDE.md`.
+React 19, React Three Fiber 9, built with the React Compiler, which memoizes components and hooks (see "React Compiler" in `docs/architecture.md`; `npm run eslint:check` reports a component it would skip). These rules describe how the existing code is written; follow them in new code. Redux, Context scope, `inert` panels and Cesium handlers are covered in `CLAUDE.md`.
 
 ## Components
 
